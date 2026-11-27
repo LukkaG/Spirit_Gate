@@ -205,9 +205,9 @@ public final class RadminSessionPanel extends JPanel {
         throw new IllegalArgumentException("Porta deve ser 1..65535");
     }
     private Resources loadResources() throws Exception {
-        var catalog = CosmeticCatalog.load(project.resolve("assets/dev/generated/corujao-iv-v1"));
+        var catalog = CosmeticCatalog.session(project,true);
         var sprites = RpgPlayerSprites.loadOptional(project.resolve("assets/dev/player-base"), 250, .5);
-        var visuals = new NetworkPlayerVisuals(project.resolve("assets/dev/reaper"), sprites);
+        var visuals = NetworkPlayerVisuals.forSession(project, sprites);
         return new Resources(catalog, sprites, visuals, catalog.onLogicalCanvas(64, 64, 32, 60, NetworkPlayerVisuals.LEGACY_SCALE));
     }
     private void start() {

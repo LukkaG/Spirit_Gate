@@ -38,3 +38,22 @@ Falha crítica reproduzida de dano duplicado, invulnerabilidade indevida, traves
 ## Checkpoints e reversão
 
 Criar um diretório próprio por tarefa sob `.task-checkpoints/CORUJAO-IX/`, capturar Git/hash/diff e preservar arquivos não rastreados. Não sobrescrever Corujões VII/VIII. Reverter somente o diff daquela etapa, sem reset/clean. Toda ampliação incompatível de protocolo, migração ou publicação exige autorização específica.
+
+## Adendo de autonomia aprovado em 22/11/2026
+
+A seção 15 do `AGENTS.md` e `agent/SPIRIT-GATE-AUTONOMY-POLICY.md` passam a
+reger manutenção A/B expressamente delegada: investigar, corrigir, testar e
+revisar sem novas aprovações para cada microetapa compatível. Nessas correções,
+um relatório proporcional com evidências e reversão localizada substitui a
+exigência de novos planos/adendos/checkpoints a cada pequeno patch. Os
+entregáveis e gates das TASKs formais deste Corujão continuam aplicáveis.
+
+A primeira ação e a sequência acima registram o plano histórico; não autorizam
+iniciar frentes novas nem impedem uma tarefa posterior explicitamente delegada.
+O Plano Diretor original permanece preservado no checkpoint. Decisões C/D,
+balanceamento, novos contratos de protocolo, persistência, dependências e
+publicação continuam sujeitos a autorização específica.
+
+ALPHA-002-B1.1 permanece somente documental, com o gate da avaliação
+`alpha/ALPHA-002-B1-1-AVALIACAO-PRE-IMPLEMENTACAO.md` preservado; esta ativação
+não decide a política de falha/recusa de callback nem inicia implementação.

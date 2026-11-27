@@ -1,0 +1,221 @@
+{
+  "cell_width": 64,
+  "cell_height": 64,
+  "columns": 8,
+  "states": [
+    {
+      "name": "run_N",
+      "row": 0,
+      "frames": [
+        "N/00.png",
+        "N/01.png",
+        "N/02.png",
+        "N/03.png",
+        "N/04.png",
+        "N/05.png",
+        "N/06.png",
+        "N/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "N",
+      "loop": true
+    },
+    {
+      "name": "run_NE",
+      "row": 1,
+      "frames": [
+        "NE/00.png",
+        "NE/01.png",
+        "NE/02.png",
+        "NE/03.png",
+        "NE/04.png",
+        "NE/05.png",
+        "NE/06.png",
+        "NE/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "NE",
+      "loop": true
+    },
+    {
+      "name": "run_E",
+      "row": 2,
+      "frames": [
+        "E/00.png",
+        "E/01.png",
+        "E/02.png",
+        "E/03.png",
+        "E/04.png",
+        "E/05.png",
+        "E/06.png",
+        "E/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "E",
+      "loop": true
+    },
+    {
+      "name": "run_SE",
+      "row": 3,
+      "frames": [
+        "SE/00.png",
+        "SE/01.png",
+        "SE/02.png",
+        "SE/03.png",
+        "SE/04.png",
+        "SE/05.png",
+        "SE/06.png",
+        "SE/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "SE",
+      "loop": true
+    },
+    {
+      "name": "run_S",
+      "row": 4,
+      "frames": [
+        "S/00.png",
+        "S/01.png",
+        "S/02.png",
+        "S/03.png",
+        "S/04.png",
+        "S/05.png",
+        "S/06.png",
+        "S/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "S",
+      "loop": true
+    },
+    {
+      "name": "run_SW",
+      "row": 5,
+      "frames": [
+        "SW/00.png",
+        "SW/01.png",
+        "SW/02.png",
+        "SW/03.png",
+        "SW/04.png",
+        "SW/05.png",
+        "SW/06.png",
+        "SW/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "SW",
+      "loop": true
+    },
+    {
+      "name": "run_W",
+      "row": 6,
+      "frames": [
+        "W/00.png",
+        "W/01.png",
+        "W/02.png",
+        "W/03.png",
+        "W/04.png",
+        "W/05.png",
+        "W/06.png",
+        "W/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "W",
+      "loop": true
+    },
+    {
+      "name": "run_NW",
+      "row": 7,
+      "frames": [
+        "NW/00.png",
+        "NW/01.png",
+        "NW/02.png",
+        "NW/03.png",
+        "NW/04.png",
+        "NW/05.png",
+        "NW/06.png",
+        "NW/07.png"
+      ],
+      "durations_ms": [
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70,
+        70
+      ],
+      "direction": "NW",
+      "loop": true
+    }
+  ],
+  "art_source": "host_image",
+  "route": "image_gen + deterministic registration + exact approved head layers",
+  "head_preservation": "Exact original RGBA with integer offsets",
+  "source": "C:\\Users\\lucas\\OneDrive\\Desktop\\REA\\Spirit_Gate_VFX\\Character_Animations_Base_Aprovada_v1\\Base_Aprovada\\Masculina",
+  "artistically_approved": false,
+  "production_replacement_applied": false
+}

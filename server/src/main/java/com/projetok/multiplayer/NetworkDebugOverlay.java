@@ -37,7 +37,7 @@ public final class NetworkDebugOverlay {
                 g.setColor(Color.CYAN);g.draw(new Line2D.Float(v.x()-4,v.y(),v.x()+4,v.y()));g.draw(new Line2D.Float(v.x(),v.y()-4,v.x(),v.y()+4));
                 var appearance=appearances.get(a.id());String race=appearance==null?"":appearance.race();
                 var body=visuals==null?sprites:visuals.sprites(race);
-                if(body!=null){var pose=animation.pose(a.id(),System.nanoTime()/1_000_000,visuals==null?250:visuals.frameMillis(race),body.walkFrames());g.setColor(Color.MAGENTA);g.draw(body.visualBounds(pose.direction(),pose.frame(),pose.walking(),v.x(),v.y()));}
+                if(body!=null){var pose=visuals==null?animation.pose(a.id(),System.nanoTime()/1_000_000,250,body.walkFrames()):visuals.pose(animation,a.id(),System.nanoTime()/1_000_000,race);g.setColor(Color.MAGENTA);g.draw(visuals==null?body.visualBounds(pose.direction(),pose.frame(),pose.walking(),v.x(),v.y()):visuals.visualBounds(race,pose,v.facingX(),v.facingY(),v.x(),v.y()));}
             }
             g.setColor(Color.WHITE);g.drawString("F2 | sprite: magenta | pivot: cyan | body: green/red | scenery: orange | padded: yellow | depth: blue",12,22);
         }finally{g.dispose();}

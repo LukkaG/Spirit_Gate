@@ -7,6 +7,20 @@ import javax.imageio.ImageIO;
 import static org.junit.jupiter.api.Assertions.*;
 class AssetCatalogTest {
     @TempDir Path project;
+    /** Garante que bibliotecas importadas nao sejam truncadas no limite anterior de 4096 imagens. */
+    @Test void indexesLibraryBeyond4096WithoutLosingExistingResources()throws Exception {
+        var imported=Files.createDirectories(project.resolve("assets/imported/library"));
+        var png=new java.io.ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(1,1,BufferedImage.TYPE_INT_ARGB),"png",png);
+        byte[] bytes=png.toByteArray();
+        for(int i=0;i<4097;i++)Files.write(imported.resolve(i+".png"),bytes);
+        var resources=Files.createDirectories(project.resolve("server/src/main/resources"));
+        Files.write(resources.resolve("existing.png"),bytes);
+        var catalog=AssetCatalog.scan(project,null);
+        assertEquals(4098,catalog.assets().size());
+        assertTrue(catalog.warnings().isEmpty(),catalog.warnings().toString());
+        assertTrue(catalog.assets().stream().anyMatch(a->a.path().equals("server/src/main/resources/existing.png")));
+    }
     @Test void stableIdDetectsChangedImagesAndRejectsInvalidFiles()throws Exception {
         var assets=Files.createDirectories(project.resolve("assets"));Path p=assets.resolve("alpha.png");ImageIO.write(new BufferedImage(65,65,2),"png",p.toFile());Files.writeString(assets.resolve("bad.png"),"not an image");
         var first=AssetCatalog.scan(project,null);assertEquals(1,first.assets().size());assertEquals(1,first.warnings().size());assertTrue(first.assets().get(0).alpha());

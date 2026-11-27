@@ -1,0 +1,39 @@
+{
+  "id": "spiritgate-corrida-bases",
+  "created": "2026-11-27T03:11:31.912Z",
+  "engine": "pixelhand 0.2.0-rc.1",
+  "style": "rea",
+  "canvas": [
+    64,
+    64
+  ],
+  "directions": [
+    "up",
+    "up-right",
+    "right",
+    "down-right",
+    "down",
+    "down-left",
+    "left",
+    "up-left"
+  ],
+  "fps": 14.2857,
+  "coordinate": {
+    "id": "rea",
+    "projection": "three-quarter",
+    "art_scale": 64,
+    "palette_size": 32,
+    "temperature": "warm-cool-hue-shift",
+    "edge_policy": "full-1px",
+    "shading": "ramp-lit",
+    "detail": "moderate",
+    "motion": "8-frame",
+    "mood": "sterile"
+  },
+  "coordinate_warnings": [
+    {
+      "rule": "full-outline-on-large",
+      "message": "a full outline on a large subject flattens it; consider selective-dark so interior form carries the shape."
+    }
+  ]
+}

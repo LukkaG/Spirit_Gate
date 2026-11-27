@@ -323,3 +323,45 @@ Ao receber o pedido **"Faça um diagnóstico inicial do Spirit Gate"**, efetue a
   Registrar bloqueios e pendências quando não houver evidência ou autorização.
 - O monitor local pode iniciar atendimentos separados pelo Codex CLI enquanto
   estiver ativo. A existência dos TXT não desperta, por si só, esta conversa.
+
+## 15. Delegação de engenharia por risco — ativada em 22/11/2026
+
+Ativação aprovada pelo responsável nesta data, usando o pacote local
+`C:\Users\lucas\Downloads\spiritgate_codex_autonomia` como fonte.
+Ao receber uma tarefa de manutenção/desenvolvimento do servidor, aplicar
+`docs/agent/SPIRIT-GATE-AUTONOMY-POLICY.md` e considerar a skill
+`$spiritgate-autonomous-server`. Para testes de multiplayer, usar
+`$spiritgate-multiplayer-verification` quando aplicável. Em alterações de risco
+moderado, consultar o subagente `sg_reviewer` se suportado.
+
+**Autorização permanente dentro da solicitação ativa:** executar investigação,
+patchs locais compatíveis de risco A/B, testes selecionados e isolados previamente
+inspecionados, revisão e correção das regressões introduzidas sem pedir aprovação
+para cada microetapa. Manter comunicação, evidências e reversão localizada.
+Não exigir novo adendo ou checkpoint histórico para cada pequena correção;
+um relatório proporcional com comandos e resultados é suficiente para manutenção
+A/B delegada. Para uma TASK formal do Corujão, manter seus entregáveis e gates.
+
+Parar antes de decisões C/D: mudança semântica de gameplay/skill, quebra ou
+ampliação arquitetural de protocolo, autenticação/identidade/continuidade de
+personagens, persistência/save, ação externa/destrutiva, instalação de dependências,
+publicação, conflito concreto de governança ou falta de evidência indispensável
+para executar a correção com segurança. Autorizações explícitas de execução já
+concedidas cobrem suas subetapas rotineiras, sem ampliar o contrato aprovado.
+
+Esta seção complementa as seções 1, 9 e 10 e o plano técnico
+`docs/CORUJAO-IX-PLANO.md`: a sequência histórica de TASKs não inicia frentes
+automaticamente nem impede manutenção A/B expressamente delegada depois dela.
+Preservar integralmente o Plano Diretor histórico em
+`.task-checkpoints/CORUJAO-IX/TASK-223/user-directive.txt`.
+
+ALPHA-002-B1.1 continua autorizada somente para avaliação. Esta ativação não
+aprova sua implementação, sua política pendente de falha/recusa do callback,
+B1.2–B1.5, B2, B3 ou C. Não alterar ORG-03, D33, persistência experimental,
+saves, sprites ou launcher por consequência desta autorização.
+
+Continuam exigindo autorização específica commit, push/merge, publicação,
+operações Git destrutivas, instalação de pacotes e escrita fora do workspace.
+Não modificar nem contornar permissões da sessão; instruções de revisão somente
+leitura não constituem sandbox independente. Se um novo conflito concreto surgir,
+apresentar uma única decisão de reconciliação, sem ignorar o veto existente.

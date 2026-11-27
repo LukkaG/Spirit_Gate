@@ -19,6 +19,15 @@ public final class RemoteSpriteAnimation {
         tracks.keySet().retainAll(state.actors().stream().map(Protocol.Actor::id).toList());
     }
     public Pose pose(int id,long millis){return pose(id,millis,250,4);}
+    /** Seleciona quadros por durações acumuladas, sem arredondar a cadência da fonte. */
+    public Pose pose(int id,long millis,int[] durations){
+        if(durations.length<1||durations.length>32)throw new IllegalArgumentException("Sequência inválida");
+        long total=0;for(int duration:durations){if(duration<1||duration>2000)throw new IllegalArgumentException("Duração inválida");total+=duration;}
+        var track=tracks.get(id);if(track==null)return new Pose(DirectionalAnimation.Direction.FRONT,false,0);
+        long elapsed=Math.max(0,millis-track.started())%total;int frame=0;
+        while(elapsed>=durations[frame])elapsed-=durations[frame++];
+        return new Pose(track.direction(),track.walking()&&millis-track.received()<500,frame);
+    }
     /** Cadencia visual por atlas, independente dos ticks autoritativos. */
     public Pose pose(int id,long millis,int frameMillis,int frames){
         if(frameMillis<1||frames<1)throw new IllegalArgumentException("Animacao invalida");

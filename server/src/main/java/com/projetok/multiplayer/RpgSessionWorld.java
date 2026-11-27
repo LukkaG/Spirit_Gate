@@ -124,7 +124,8 @@ public final class RpgSessionWorld implements SessionSimulation {
     private long tick;
     private final UUID instance=UUID.randomUUID();
     private SharedRpgEncounter encounter;
-    private final RpgSkillEngine skills=new RpgSkillEngine();
+    private final RpgSkillEngine skills;
+    private final PresentationOwner presentation;
     private com.projetok.studio.LiveRevision content;
     private RevisionCoordinator revisions;
     private boolean frozen;
@@ -142,7 +143,17 @@ public final class RpgSessionWorld implements SessionSimulation {
     public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics){this(races,cosmetics,false);}
     public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat){this(races,cosmetics,combat,1);}
     public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel){this(races,cosmetics,combat,syntheticLevel,SharedRpgEncounter.RewardPolicy.SYNTHETIC_PARTICIPANTS);}
-    public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,SharedRpgEncounter.RewardPolicy rewardPolicy){this.races=List.copyOf(races);this.cosmetics=cosmetics;if(races.size()!=2||syntheticLevel!=1&&syntheticLevel!=20)throw new IllegalArgumentException("Dois perfis sinteticos; nivel 1 ou 20");this.syntheticLevel=syntheticLevel;races.forEach(CharacterRaces::get);encounter=combat?new SharedRpgEncounter(geometry,rewardPolicy):null;}
+    public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,SharedRpgEncounter.RewardPolicy rewardPolicy){this(races,cosmetics,combat,syntheticLevel,rewardPolicy,false);}
+    /** Habilita somente captura interna de ensaio; os construtores de produção continuam desativados. */
+    public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,
+            SharedRpgEncounter.RewardPolicy rewardPolicy,boolean presentationCapture){
+        this.races=List.copyOf(races);this.cosmetics=cosmetics;
+        if(races.size()!=2||syntheticLevel!=1&&syntheticLevel!=20)throw new IllegalArgumentException("Dois perfis sinteticos; nivel 1 ou 20");
+        this.syntheticLevel=syntheticLevel;races.forEach(CharacterRaces::get);
+        encounter=combat?new SharedRpgEncounter(geometry,rewardPolicy):null;
+        presentation=presentationCapture?new PresentationOwner():null;
+        skills=presentation==null?new RpgSkillEngine():new RpgSkillEngine(presentation::accept);
+    }
     public void enableRevisions(com.projetok.studio.LiveRevision initial){enableRevisions(initial,initial.bundle().assets());}
     /** Inicia o mundo multiplayer com mobs resistentes; offline e Coop conservam a vida do catálogo. */
     public void enableRevisions(com.projetok.studio.LiveRevision initial,com.projetok.studio.AssetCatalog.Result assets){
@@ -159,6 +170,7 @@ public final class RpgSessionWorld implements SessionSimulation {
     public boolean join(int id,String name,int application){if(Protocol.supportsCharacterApplication(application))return false;if(revisions!=null&&!revisions.admit(id,application))return false;boolean ok=join(id,name);if(!ok&&revisions!=null)revisions.depart(id);if(ok)sessions.get(id).application=application;return ok;}
     /** Valida toda a escolha antes de reservar revisao ou criar um ator no mundo. */
     public boolean join(int id,SessionCharacterSelection selection,int application){
+        if(application==PresentationProtocol.APPLICATION&&!supportsPresentationProtocol())return false;
         if(!Protocol.supportsCharacterApplication(application)||!supportsCharacterCreation()||selection==null)return false;
         if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=2)return false;
         var appearance=selection.cosmetics();
@@ -176,7 +188,7 @@ public final class RpgSessionWorld implements SessionSimulation {
     public Protocol.Content nextContent(int id){return revisions==null?null:revisions.next(id);}
     public boolean disconnectRequested(int id){return revisions!=null&&revisions.disconnect(id);}
     public String contentHash(){return content==null?"":content.hash();}
-    public void freeze(boolean value){frozen=value;if(value)sessions.values().forEach(s->{s.x=s.y=0;s.target=0;s.allyTarget=0;s.targetGeneration=0;});}
+    public void freeze(boolean value){if(presentation!=null)presentation.invalidateCaptures();frozen=value;if(value)sessions.values().forEach(s->{s.x=s.y=0;s.target=0;s.allyTarget=0;s.targetGeneration=0;});}
     public record RevisionCandidate(com.projetok.studio.LiveRevision content,Map<Integer,Session> players,SharedRpgEncounter encounter){}
     public RevisionCandidate capture(){return new RevisionCandidate(content,new TreeMap<>(sessions),encounter);}
     public RevisionCandidate prepareRevision(com.projetok.studio.LiveRevision next){
@@ -185,17 +197,53 @@ public final class RpgSessionWorld implements SessionSimulation {
         for(var e:players.entrySet()){var v=e.getValue().world.networkState();var bodies=new ArrayList<CollisionService.Body>();for(var other:players.entrySet())if(other.getKey()!=e.getKey()){var o=other.getValue().world.networkState();if(o.hp()>0&&o.region().equals(v.region()))bodies.add(CollisionService.Body.block(other.getValue().proxy,next.profile().actorRadius()));}for(var enemy:population.enemies(v.region(),tick))if(enemy.hp()>0)bodies.add(new CollisionService.Body(new GameEntity(enemy.id(),enemy.name(),new Position(enemy.x(),enemy.y())){},19));if(!e.getValue().world.syntheticPositionFree(bodies))throw new IllegalArgumentException("Jogador em posicao invalida");population.join(e.getKey(),e.getValue().world);}
         return new RevisionCandidate(next,players,population);
     }
-    public void installRevision(RevisionCandidate candidate){skills.clear();sessions.clear();sessions.putAll(candidate.players());encounter=candidate.encounter();content=candidate.content();geometry=content.geometry().get("forest");}
+    /** Invalida lifecycle antes de substituir mundos; restauração também recebe gerações/contextos novos. */
+    public void installRevision(RevisionCandidate candidate){
+        skills.clear();sessions.clear();sessions.putAll(candidate.players());encounter=candidate.encounter();
+        content=candidate.content();geometry=content.geometry().get("forest");
+        if(presentation!=null)presentation.reconcile(skillPlayers(),contentHash(),skills,true);
+    }
     public boolean supportsGameplay(){return supportsCharacterCreation();}
     public boolean supportsSkills(){return supportsGameplay()&&encounter!=null;}
     /** A coleção pertence à thread do mundo; o executor nunca recebe objetos de socket ou UI. */
     private Map<Integer,RpgWorld> skillPlayers(){
         var players=new TreeMap<Integer,RpgWorld>();sessions.forEach((id,s)->players.put(id,s.world));return players;
     }
+    /** Reconcilia apenas identidades; não chama tick nem avança outras técnicas durante freeze. */
+    private void refreshPresentation(){if(presentation!=null){presentation.invalidateCaptures();presentation.reconcile(skillPlayers(),contentHash(),skills,false);}}
+    public boolean supportsPresentationCapture(){return presentation!=null&&supportsSkills();}
+    public boolean supportsPresentationProtocol(){return supportsPresentationCapture();}
+    /** Obtém o contrato no owner; o opt-in desligado não oferece negociação parcial. */
+    public PresentationProtocol.Proof presentationProofFor(int id,int hz){
+        if(presentation==null)throw new IllegalStateException("Apresentação indisponível");
+        return presentation.proof(id,hz);
+    }
+    /** Monta G/K/P no mesmo owner e na mesma invocação, sem expor referências mutáveis. */
+    public PresentationSnapshot presentationSnapshotFor(int id){
+        if(!supportsPresentationCapture())throw new IllegalStateException("Captura de apresentação indisponível");
+        presentation.requireOwner();presentation.reconcile(skillPlayers(),contentHash(),skills,false);
+        return presentation.capture(id,tick,contentHash(),frozen,gameplaySnapshotFor(id),skillsSnapshotFor(id),skills);
+    }
+    /** Somente o futuro publisher deve reservar imediatamente antes de enqueue/claim. */
+    public boolean reservePresentationFor(int id,PresentationSnapshot snapshot){
+        if(presentation==null)return false;
+        return presentation.reserve(id,snapshot,skills);
+    }
+    /** Confirma exposição após write/flush completos, sem executar I/O no owner. */
+    public void presentationWritten(int id,PresentationSnapshot snapshot){if(presentation!=null)presentation.written(id,snapshot);}
+    /** Solta a referência de um descritor substituído ou podado pelo transporte. */
+    public void presentationDiscarded(int id,PresentationSnapshot snapshot){if(presentation!=null)presentation.discard(id,snapshot);}
+    /** Libera somente recibos pertencentes ao descritor exato já publicado. */
+    public void presentationAcknowledged(int id,long context,List<RpgSkillEngine.ExecutionIdentity> terminals){if(presentation!=null)presentation.acknowledge(id,context,terminals);}
+    /** Interrompe novos anúncios de ativos quando o ledger do peer satura. */
+    public void presentationPressure(int id,long context){if(presentation!=null)presentation.pressure(id,context);}
+    /** Renova apenas contexto visual drenado; falha do receptor continua definitiva. */
+    public boolean recoverPresentation(int id,long context){return presentation!=null&&presentation.recover(id,context,skills);}
     /** Revalida aplicação, sequência e geração antes de lançar qualquer habilidade. */
     public boolean skill(int id,SkillProtocol.Request request){
+        refreshPresentation();
         var s=sessions.get(id);
-        if(frozen||s==null||s.application!=Protocol.SKILL_APPLICATION||request.sequence()<=s.sequence)return false;
+        if(frozen||s==null||!Protocol.supportsSkillsApplication(s.application)||request.sequence()<=s.sequence)return false;
         if(s.commandTick!=tick){s.commandTick=tick;s.commands=0;}if(++s.commands>8)return false;
         s.sequence=request.sequence();long generation=request.generation();
         if(request.targetId()>1_000_000){
@@ -210,11 +258,11 @@ public final class RpgSessionWorld implements SessionSimulation {
         if(accepted){if(s.world.skillFixedExecution()){s.x=s.y=0;s.inputTick=tick-16;}
             var v=s.world.networkState();s.proxy.setPosition(new Position(v.x(),v.y()));
             var facing=s.world.combatFacing();s.fx=facing.x();s.fy=facing.y();}
-        return accepted;
+        refreshPresentation();return accepted;
     }
     /** Apenas recargas do destinatário são privadas; efeitos visíveis ficam limitados à região. */
     public SkillProtocol.State skillsSnapshotFor(int id){
-        var s=sessions.get(id);if(s==null||s.application!=Protocol.SKILL_APPLICATION)
+        var s=sessions.get(id);if(s==null||!Protocol.supportsSkillsApplication(s.application))
             throw new IllegalArgumentException("Sessão de habilidades indisponível");
         var state=skills.state(id);
         var events=skills.events().stream().filter(e->sessions.containsKey(e.player())
@@ -228,6 +276,7 @@ public final class RpgSessionWorld implements SessionSimulation {
         return new GameplayProtocol.State(contentHash(),combatSnapshotFor(id),new GameplayProtocol.Sheet(s.world.inventory().snapshot(),s.world.equippedItems(),new GameplayProtocol.Progress(p.xp(),p.level(),p.nextLevelXp(),p.attack(),p.defense(),p.domain()),new GameplayProtocol.Abilities(s.world.abilityView().attackTicks(),s.world.abilityView().shunpoTicks(),s.world.abilityView().potionTicks(),s.world.abilityView().basicRange()),s.world.networkMessage()));
     }
     public boolean gameplay(int id,GameplayProtocol.Request request){
+        refreshPresentation();
         var s=sessions.get(id);if(frozen||s==null||!Protocol.supportsGameplayApplication(s.application)||request.sequence()<=s.sequence)return false;
         if(s.commandTick!=tick){s.commandTick=tick;s.commands=0;}if(++s.commands>8)return false;
         s.sequence=request.sequence();
@@ -252,10 +301,10 @@ public final class RpgSessionWorld implements SessionSimulation {
         if(s.allyTarget!=0)return false;
         if(!free&&(!intended.matches("enemy_[0-9]{7}")||s.target==0||Integer.parseInt(intended.substring(6))!=s.target+1_000_000))return false;
         s.world.setSyntheticBodies(bodies(id));skills.clock(tick);boolean accepted;
-        if(s.application==Protocol.SKILL_APPLICATION&&operation==GameplayProtocol.Operation.BASIC_ATTACK&&skills.state(id).sentryShots()>0){
+        if(Protocol.supportsSkillsApplication(s.application)&&operation==GameplayProtocol.Operation.BASIC_ATTACK&&skills.state(id).sentryShots()>0){
             if(free)return false;
             accepted=skills.sentryAttack(id,s.world,new RpgSkillEngine.Cast(2,s.target+1_000_000,s.targetGeneration,0,0),skillPlayers());
-        }else if(s.application==Protocol.SKILL_APPLICATION&&operation==GameplayProtocol.Operation.BASIC_ATTACK&&s.world.skillBowUser()){
+        }else if(Protocol.supportsSkillsApplication(s.application)&&operation==GameplayProtocol.Operation.BASIC_ATTACK&&s.world.skillBowUser()){
             accepted=skills.basicArrow(id,s.world,skillPlayers());
         }else accepted=operation==GameplayProtocol.Operation.BASIC_ATTACK?(free?s.world.attack():s.world.attackTarget(s.target,s.targetGeneration)):(free?s.world.castForwardAbility():s.world.castAbilityTarget(s.target,s.targetGeneration));
         if(!free||accepted){var facing=s.world.combatFacing();s.fx=facing.x();s.fy=facing.y();}if(accepted){var v=s.world.networkState();s.proxy.setPosition(new Position(v.x(),v.y()));}return accepted;
@@ -264,7 +313,7 @@ public final class RpgSessionWorld implements SessionSimulation {
     private boolean selectTarget(Session session,String intended){
         if(intended.equals("none")){session.target=0;session.allyTarget=0;session.targetGeneration=0;return true;}
         if(session.world.networkState().hp()<=0)return false;
-        if(session.application==Protocol.SKILL_APPLICATION&&intended.matches("ally_[1-9][0-9]{0,6}")){
+        if(Protocol.supportsSkillsApplication(session.application)&&intended.matches("ally_[1-9][0-9]{0,6}")){
             int id=Integer.parseInt(intended.substring(5));var ally=sessions.get(id);
             if(ally==null||!ally.world.networkState().region().equals(session.world.networkState().region()))return false;
             session.target=0;session.targetGeneration=0;session.allyTarget=id;return true;
@@ -276,7 +325,7 @@ public final class RpgSessionWorld implements SessionSimulation {
     }
     public boolean supportsCombat(){return encounter!=null;}
     public boolean supportsCosmetics(){return cosmetics!=null;}
-    public boolean appearance(int id,Protocol.AppearanceRequest request){var s=sessions.get(id);if(frozen||cosmetics==null||s==null||request.sequence()<=s.sequence)return false;if(s.commandTick!=tick){s.commandTick=tick;s.commands=0;}if(++s.commands>8)return false;var selection=new CosmeticCatalog.Selection(request.hair(),request.clothing());if(Protocol.supportsCharacterApplication(s.application)&&"reaper".equals(race(id))&&!selection.equals(CosmeticCatalog.Selection.none()))return false;try{cosmetics.validate(selection);}catch(IllegalArgumentException e){return false;}s.sequence=request.sequence();s.appearance=selection;return true;}
+    public boolean appearance(int id,Protocol.AppearanceRequest request){refreshPresentation();var s=sessions.get(id);if(frozen||cosmetics==null||s==null||request.sequence()<=s.sequence)return false;if(s.commandTick!=tick){s.commandTick=tick;s.commands=0;}if(++s.commands>8)return false;var selection=new CosmeticCatalog.Selection(request.hair(),request.clothing());if(Protocol.supportsCharacterApplication(s.application)&&"reaper".equals(race(id))&&!Protocol.compatibleReaperCosmetics(selection))return false;try{cosmetics.validate(selection);}catch(IllegalArgumentException e){return false;}s.sequence=request.sequence();s.appearance=selection;return true;}
     public List<Protocol.Appearance> appearances(){return sessions.entrySet().stream().map(e->new Protocol.Appearance(e.getKey(),race(e.getKey()),e.getValue().appearance.hair(),e.getValue().appearance.clothing())).toList();}
     public boolean join(int id,String name){
         return joinCharacter(id,name,null,CosmeticCatalog.Selection.none());
@@ -294,9 +343,9 @@ public final class RpgSessionWorld implements SessionSimulation {
         var maps=encounter==null?Map.of(region,new RpgSceneSet.Geometry(geometry,spawn)):Map.of("forest",new RpgSceneSet.Geometry(geometry,spawn),"village",new RpgSceneSet.Geometry(geometry,new Position(140,320)));
         var scenes=new RpgSceneSet(region,maps,Map.of(),encounter==null?Map.of():Map.of("elder","village|190|320"),Map.of(),encounter==null?Map.of():Map.of("to_village","forest|140|300|village|140|320","to_forest","village|140|320|forest|140|300"));
         var identity=new CharacterIdentity(UUID.nameUUIDFromBytes((instance+":"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8)),name,race.id(),"azure","village",race.hp(),race.attack());if(content!=null){var authored=content.bundle().scenes();var adjusted=new TreeMap<>(authored.maps());adjusted.put("forest",new RpgSceneSet.Geometry(adjusted.get("forest").space(),spawn));scenes=new RpgSceneSet("forest",adjusted,authored.enemies(),authored.npcs(),authored.objects(),authored.portals());}var world=encounter==null?new RpgWorld(identity,scenes):new RpgWorld(identity,scenes,questBook());if(content==null)world.useNetworkFootprint();else world.configureSyntheticCollision(content.profile());var proxy=new GameEntity(id,name,spawn){};
-        if(encounter!=null){encounter.join(id,world);world.awardExperience(RpgProgression.builtin().threshold(syntheticLevel));}var session=new Session(world,proxy,seat);session.appearance=appearance;sessions.put(id,session);return true;
+        if(encounter!=null){encounter.join(id,world);world.awardExperience(RpgProgression.builtin().threshold(syntheticLevel));}var session=new Session(world,proxy,seat);session.appearance=appearance;sessions.put(id,session);refreshPresentation();return true;
     }
-    public void leave(int id){skills.remove(id);if(revisions!=null)revisions.depart(id);var s=sessions.remove(id);if(s!=null&&encounter!=null)encounter.leave(s.world);}
+    public void leave(int id){skills.remove(id);if(presentation!=null)presentation.depart(id,skills);if(revisions!=null)revisions.depart(id);var s=sessions.remove(id);if(s!=null&&encounter!=null)encounter.leave(s.world);}
     private static QuestBook questBook(){try(var in=RpgSessionWorld.class.getResourceAsStream("/rpg/corujao-v.sgquest")){if(in==null)throw new IllegalStateException("Missao ausente");return QuestDocuments.decode(in.readAllBytes());}catch(java.io.IOException e){throw new IllegalStateException(e);}}
     /** Executada somente pela capacidade administrativa na thread proprietária do servidor. */
     boolean visitEditorRegion(int id,String destination){
@@ -305,10 +354,12 @@ public final class RpgSessionWorld implements SessionSimulation {
         for(var other:sessions.entrySet())if(other.getKey()!=id&&other.getValue().world.networkState().hp()>0&&region(other.getKey()).equals(destination))occupied.add(CollisionService.Body.block(other.getValue().proxy,playerRadius()));
         for(var enemy:encounter.enemies(destination,tick))if(enemy.hp()>0)occupied.add(new CollisionService.Body(new GameEntity(enemy.id(),enemy.name(),new Position(enemy.x(),enemy.y())){},19));
         if(!session.world.enterEditorRegion(destination,occupied))return false;
+        if(presentation!=null){skills.remove(id);refreshPresentation();}
         session.proxy.setPosition(new Position(session.world.networkState().x(),session.world.networkState().y()));session.inputTick=tick-16;return true;
     }
     public String region(int id){var s=sessions.get(id);if(s==null)throw new IllegalArgumentException("Sessao ausente");return s.world.networkState().region();}
     public boolean request(int id,Protocol.WorldRequest request){
+        refreshPresentation();
         var s=sessions.get(id);if(frozen||encounter==null||s==null||request.sequence()<=s.sequence)return false;
         if(s.commandTick!=tick){s.commandTick=tick;s.commands=0;}if(++s.commands>8)return false;s.sequence=request.sequence();
         if(s.world.skillFixedExecution())return false;
@@ -322,9 +373,10 @@ public final class RpgSessionWorld implements SessionSimulation {
                 if(portal.destination().equals("forest"))blocked|=encounter.enemies(tick).stream().anyMatch(e->e.hp()>0&&Math.hypot(e.x()-portal.arrivalX(),e.y()-portal.arrivalY())<playerRadius()+19);
                 yield !blocked&&s.world.travel(target);}
         };}catch(IllegalArgumentException rejected){return false;}
-        if(accepted){s.x=s.y=0;if(request.action()==Protocol.WorldAction.TRAVEL||request.action()==Protocol.WorldAction.RESPAWN){skills.remove(id);s.target=0;s.allyTarget=0;s.targetGeneration=0;}var v=s.world.networkState();s.proxy.setPosition(new Position(v.x(),v.y()));}return accepted;
+        if(accepted){s.x=s.y=0;if(request.action()==Protocol.WorldAction.TRAVEL||request.action()==Protocol.WorldAction.RESPAWN){skills.remove(id);s.target=0;s.allyTarget=0;s.targetGeneration=0;}var v=s.world.networkState();s.proxy.setPosition(new Position(v.x(),v.y()));}refreshPresentation();return accepted;
     }
     public boolean accept(int id,Protocol.Intent intent){
+        refreshPresentation();
         var session=sessions.get(id);if(frozen||session==null||intent.sequence()<=session.sequence)return false;
         if(session.commandTick!=tick){session.commandTick=tick;session.commands=0;}if(++session.commands>8)return false;
         session.sequence=intent.sequence();
@@ -336,7 +388,7 @@ public final class RpgSessionWorld implements SessionSimulation {
             validateTarget(session);
             if(session.allyTarget!=0&&(intent.action()==Protocol.Action.ATTACK||intent.action()==Protocol.Action.LIGHTNING_STEP))return false;
             // Toda entrada de ataque na aplicação 7 consome os mesmos cinco tiros do sentry.
-            if(session.application==Protocol.SKILL_APPLICATION&&intent.action()==Protocol.Action.ATTACK
+            if(Protocol.supportsSkillsApplication(session.application)&&intent.action()==Protocol.Action.ATTACK
                     &&(skills.state(id).sentryShots()>0||session.world.skillBowUser()))
                 return targetAction(id,session,GameplayProtocol.Operation.BASIC_ATTACK,
                         session.target==0?"none":"enemy_"+(session.target+1_000_000));
@@ -349,27 +401,28 @@ public final class RpgSessionWorld implements SessionSimulation {
         if(intent.action()!=Protocol.Action.MOVE||Math.abs(intent.x())>1||Math.abs(intent.y())>1)return false;
         session.x=intent.x();session.y=intent.y();session.inputTick=tick;
         // A aplicação de skills usa as quatro direções disponíveis no atlas do personagem.
-        if(session.application==Protocol.SKILL_APPLICATION&&session.x!=0&&session.y!=0){
+        if(Protocol.supportsSkillsApplication(session.application)&&session.x!=0&&session.y!=0){
             if(Math.abs(session.x)>Math.abs(session.y))session.y=0;else session.x=0;
         }
         if(session.x!=0||session.y!=0){double length=Math.hypot(session.x,session.y);session.fx=(float)(session.x/length);session.fy=(float)(session.y/length);if(Protocol.supportsGameplayApplication(session.application))session.world.faceSyntheticDirection(session.fx,session.fy);}return true;
     }
     public void step(){
-        if(revisions!=null)revisions.step();if(frozen)return;
+        if(revisions!=null)revisions.step();if(frozen){refreshPresentation();return;}
         tick++;
         for(var entry:sessions.entrySet()){
             var s=entry.getValue();s.world.setSyntheticBodies(bodies(entry.getKey()));
             s.world.tick(tick-s.inputTick<=15?s.x:0,tick-s.inputTick<=15?s.y:0);var view=s.world.networkState();s.proxy.setPosition(new Position(view.x(),view.y()));
         }
         if(encounter!=null)encounter.step(tick);
-        if(sessions.values().stream().anyMatch(s->s.application==Protocol.SKILL_APPLICATION)){
+        if(sessions.values().stream().anyMatch(s->Protocol.supportsSkillsApplication(s.application))){
             skills.clock(tick);skills.tick(skillPlayers());
-            for(var s:sessions.values())if(s.application==Protocol.SKILL_APPLICATION){
+            for(var s:sessions.values())if(Protocol.supportsSkillsApplication(s.application)){
                 var view=s.world.networkState();s.proxy.setPosition(new Position(view.x(),view.y()));
                 var facing=s.world.combatFacing();s.fx=facing.x();s.fy=facing.y();
             }
         }
         sessions.values().forEach(this::validateTarget);
+        refreshPresentation();
     }
     /** Derrotados continuam selecionáveis para revive; sessão/região inválida limpa o aliado. */
     private void validateTarget(Session session){

@@ -19,6 +19,24 @@ public interface SessionSimulation {
     default boolean supportsGameplay(){return false;}
     /** Somente backends com executor autoritativo podem negociar a aplicação 7. */
     default boolean supportsSkills(){return false;}
+    /** Captura interna opt-in; suporte isolado não habilita uma aplicação nova no transporte. */
+    default boolean supportsPresentationCapture(){return false;}
+    /** Suporte integral explícito; captura isolada não implica negociação da aplicação8. */
+    default boolean supportsPresentationProtocol(){return false;}
+    /** Dados do Proof copiados durante admissão no owner, nunca pelo reader de socket. */
+    default PresentationProtocol.Proof presentationProofFor(int id,int hz){throw new IllegalStateException("Apresentação indisponível");}
+    /** Somente o owner pode montar um corte físico/recursos/lifecycle coerente. */
+    default PresentationSnapshot presentationSnapshotFor(int id){throw new IllegalStateException("Captura de apresentação indisponível");}
+    /** Reserva ativos antes de qualquer possível exposição; não é confirmação de publicação. */
+    default boolean reservePresentationFor(int id,PresentationSnapshot snapshot){return false;}
+    /** Confirmação de write completo e descarte de referência pertencem ao owner. */
+    default void presentationWritten(int id,PresentationSnapshot snapshot){}
+    default void presentationDiscarded(int id,PresentationSnapshot snapshot){}
+    /** Somente o ledger publicado fornece as chaves de terminais elegíveis. */
+    default void presentationAcknowledged(int id,long context,java.util.List<com.projetok.rpg.RpgSkillEngine.ExecutionIdentity> terminals){}
+    default void presentationPressure(int id,long context){}
+    /** Recuperação visual só após drenar dívidas e writer, sem reativar engine FAILED. */
+    default boolean recoverPresentation(int id,long context){return false;}
     default boolean skill(int id,SkillProtocol.Request request){return false;}
     default SkillProtocol.State skillsSnapshotFor(int id){throw new IllegalStateException("Skills indisponíveis");}
     default boolean gameplay(int id,GameplayProtocol.Request request){return false;}

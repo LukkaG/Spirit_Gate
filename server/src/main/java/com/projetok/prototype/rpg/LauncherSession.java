@@ -40,7 +40,7 @@ public final class LauncherSession {
         com.projetok.diagnostics.ErrorReports.install("servidor-gerenciado");
         java.nio.file.Path root=java.nio.file.Path.of(".");int port=54557;InetAddress address=InetAddress.getLoopbackAddress();
         for(int i=0;i<args.length;i++)switch(args[i]){case "--project"->root=java.nio.file.Path.of(args[++i]);case "--port"->port=Integer.parseInt(args[++i]);case "--bind"->address=InetAddress.getByName(args[++i]);default->throw new IllegalArgumentException("Uso: --project P --port N --bind IP");}
-        var project=root.toAbsolutePath();var server=startExpanded(address,port,CosmeticCatalog.load(project.resolve("assets/dev/generated/corujao-iv-v1")),project);Runtime.getRuntime().addShutdownHook(new Thread(server::close));
+        var project=root.toAbsolutePath();var server=startExpanded(address,port,CosmeticCatalog.session(project,true),project);Runtime.getRuntime().addShutdownHook(new Thread(server::close));
         javax.swing.SwingUtilities.invokeLater(()->{
             var frame=new javax.swing.JFrame("Spirit Gate | Servidor RPG V4 local gerenciado");var panel=new javax.swing.JPanel(new java.awt.BorderLayout());var state=new javax.swing.JTextArea(8,60);state.setEditable(false);state.setLineWrap(true);state.setWrapStyleWord(true);panel.add(state);
             var studio=new javax.swing.JButton("Autorizar World Studio neste servidor");panel.add(studio,java.awt.BorderLayout.SOUTH);studio.addActionListener(e->{if(javax.swing.JOptionPane.showConfirmDialog(frame,"Autorizar Studio local? Somente Salvar aplica conteudo.","Autorizar",javax.swing.JOptionPane.YES_NO_OPTION)==javax.swing.JOptionPane.YES_OPTION)openStudio(server,project);});

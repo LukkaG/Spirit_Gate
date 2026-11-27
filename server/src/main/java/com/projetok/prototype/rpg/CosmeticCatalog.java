@@ -23,6 +23,22 @@ public final class CosmeticCatalog {
     private void validateId(String id,String type){if(id.equals("none"))return;var d=definitions.get(id);if(d==null||!d.type().equals(type))throw new IllegalArgumentException("Recurso cosmético indisponível: "+id);}
     public static CosmeticCatalog load(Path root)throws IOException{return read(root,true);}
     public static CosmeticCatalog metadata(Path root)throws IOException{return read(root,false);}
+    /** Acrescenta as opções REA somente à sessão multiplayer, preservando o catálogo legado. */
+    public static CosmeticCatalog session(Path project,boolean images)throws IOException {
+        var legacy=read(project.resolve("assets/dev/generated/corujao-iv-v1"),images);
+        Path rea=project.resolve(ReaCharacterAssets.FOLDER);
+        if(!Files.isDirectory(rea))return legacy;
+        var definitions=new TreeMap<>(legacy.definitions);
+        try {
+            for(var option:ReaCharacterAssets.load(rea,false).options())
+                if(definitions.putIfAbsent(option.id(),option)!=null)throw new IOException("ID REA duplicado");
+        } catch(IOException invalid) {
+            var warnings=new ArrayList<>(legacy.warnings);warnings.add("Pacote REA recusado: "+invalid.getMessage());
+            System.err.println("[Spirit Gate] "+warnings.get(warnings.size()-1));
+            return new CosmeticCatalog(legacy.definitions,legacy.frames,warnings);
+        }
+        return new CosmeticCatalog(definitions,legacy.frames,legacy.warnings);
+    }
     private static CosmeticCatalog read(Path root,boolean images)throws IOException {
         Path base=root.toRealPath();Properties p=new Properties(){@Override public synchronized Object put(Object k,Object v){if(containsKey(k))throw new IllegalArgumentException("Campo cosmético duplicado");return super.put(k,v);}};
         try(var in=Files.newInputStream(base.resolve("manifest.properties"))){byte[] bytes=in.readNBytes(1_000_001);if(bytes.length>1_000_000)throw new IOException("Manifesto excessivo");p.load(new ByteArrayInputStream(bytes));}

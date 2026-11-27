@@ -21,6 +21,7 @@ public final class SessionCharacterCreation extends JPanel {
     private final NetworkPlayerVisuals visuals;
     private final CosmeticCatalog catalog,previewCatalog;
     private Direction direction=Direction.FRONT;
+    private int reaDirection=4;
 
     /** Os recursos devem estar carregados antes de construir o formulario na EDT. */
     public SessionCharacterCreation(NetworkPlayerVisuals visuals,CosmeticCatalog catalog) {
@@ -67,7 +68,7 @@ public final class SessionCharacterCreation extends JPanel {
         preview.setMinimumSize(new Dimension(0,0));preview.getAccessibleContext().setAccessibleName("Prévia da raça e aparência escolhidas");
         JPanel art=new JPanel(new BorderLayout(4,4));art.setOpaque(false);art.add(preview);
         JButton turn=new CharacterSelection.SpiritButton("Alternar orientação",false);turn.setName("sessionPreviewDirection");
-        turn.addActionListener(e->{var directions=Direction.values();direction=directions[(direction.ordinal()+1)%directions.length];preview.repaint();});
+        turn.addActionListener(e->{var directions=Direction.values();direction=directions[(direction.ordinal()+1)%directions.length];reaDirection=(reaDirection+1)%8;preview.repaint();});
         art.add(turn,BorderLayout.SOUTH);
         JPanel center=new JPanel(new GridLayout(1,2,10,0));center.setOpaque(false);center.add(scroll);center.add(art);add(center);
         notice.setName("sessionRaceNotice");notice.setEditable(false);notice.setFocusable(false);notice.setLineWrap(true);notice.setWrapStyleWord(true);
@@ -84,7 +85,7 @@ public final class SessionCharacterCreation extends JPanel {
     private void populate(JComboBox<CosmeticCatalog.Definition> combo,String type) {
         combo.addItem(new CosmeticCatalog.Definition("none",type,"Padrão da raça"));
         if(catalog!=null)for(var definition:catalog.all(type))
-            if(catalog.warnings().stream().noneMatch(warning->warning.startsWith(definition.id()+"/")))combo.addItem(definition);
+            if(definition.id().startsWith("rea_")==visuals.approved()&&catalog.warnings().stream().noneMatch(warning->warning.startsWith(definition.id()+"/")))combo.addItem(definition);
     }
 
     /** Preenche somente o campo da escolha atual; nenhuma preferencia e gravada. */
@@ -106,7 +107,7 @@ public final class SessionCharacterCreation extends JPanel {
         var info=visuals.renderInfo(selectedRace());
         if(!info.available())throw new IllegalArgumentException(info.detail());
         String selectedHair=selectedId(hair),selectedClothing=selectedId(clothing);
-        if(selectedRace().equals("reaper")&&(!selectedHair.equals("none")||!selectedClothing.equals("none")))
+        if(!visuals.supportsAccessories(selectedRace())&&(!selectedHair.equals("none")||!selectedClothing.equals("none")))
             throw new IllegalArgumentException("Reaper ainda não possui acessórios compatíveis.");
         var result=new SessionCharacterSelection(name.getText(),selectedRace(),selectedHair,selectedClothing);
         if(catalog!=null)catalog.validate(result.cosmetics());
@@ -142,8 +143,9 @@ public final class SessionCharacterCreation extends JPanel {
             int x=width/2,y=Math.max(64,Math.min(height-18,(height+64*zoom)/2-4));
             g.setColor(new Color(40,132,159,80));g.fillOval(x-25*zoom,y-4,50*zoom,10);
             g.translate(x,y);g.scale(zoom,zoom);
-            CosmeticRenderer.draw(g,visuals.sprites(selectedRace()),visuals.supportsAccessories(selectedRace())?previewCatalog:null,
-                new CosmeticCatalog.Selection(selectedId(hair),selectedId(clothing)),direction,0,false,0,0);
+            double angle=reaDirection*Math.PI/4;
+            visuals.draw(g,selectedRace(),previewCatalog,new CosmeticCatalog.Selection(selectedId(hair),selectedId(clothing)),
+                direction,0,false,(float)Math.sin(angle),(float)-Math.cos(angle),0,0);
         } finally {g.dispose();}
     }
 }

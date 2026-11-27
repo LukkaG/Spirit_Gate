@@ -12,6 +12,8 @@ import javax.imageio.*;
 
 /** Indexa apenas raizes autorizadas e nao modifica imagens originais. */
 public final class AssetCatalog {
+    /** Limita a indexacao, incluindo bibliotecas grandes, a cerca de 192 MiB de miniaturas RGBA. */
+    private static final int MAX_CANDIDATES = 12_288;
     /** Referencia estavel por caminho; hash identifica a revisao, nao aprovacao artistica. */
     public record Asset(String id,String path,Path file,String sha,int width,int height,boolean alpha,
             String category,BufferedImage thumbnail,Instant indexedAt) {
@@ -36,7 +38,7 @@ public final class AssetCatalog {
             try(var paths=Files.walk(root,32)) {
                 var iterator=paths.filter(p->p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png")).iterator();
                 while(iterator.hasNext()) {
-                    Path file=iterator.next();if(attempted++>=4096){warnings.add("Limite de 4096 candidatos atingido, incluindo invalidos");break;}
+                    Path file=iterator.next();if(attempted++>=MAX_CANDIDATES){warnings.add("Limite de "+MAX_CANDIDATES+" candidatos atingido, incluindo invalidos");break;}
                     try {
                         if(Files.isSymbolicLink(file)||!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().startsWith(realRoot))throw new IOException("Link/caminho recusado");
                         String relative=base.relativize(file).toString().replace('\\','/');String id=hash(relative.getBytes(StandardCharsets.UTF_8));

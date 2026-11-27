@@ -1,0 +1,16 @@
+{
+  "id": "rea",
+  "projection": "three-quarter",
+  "art_scale": 64,
+  "palette_size": 32,
+  "temperature": "warm-cool-hue-shift",
+  "edge_policy": "full-1px",
+  "shading": "ramp-lit",
+  "detail": "moderate",
+  "motion": "8-frame",
+  "mood": "sterile",
+  "signature": "",
+  "frozen": false,
+  "derived_from": "declared base hues",
+  "created": "2026-11-27T03:11:31.920Z"
+}

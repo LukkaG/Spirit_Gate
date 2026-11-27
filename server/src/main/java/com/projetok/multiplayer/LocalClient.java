@@ -23,6 +23,22 @@ public final class LocalClient implements AutoCloseable {
     private final SessionCharacterSelection characterSelection;
     private final boolean gameplay;
     private final boolean skillApplication;
+    private final boolean presentationApplication;
+    private record ReceivedPresentation(PresentationCutCodec.Decoded cut,long received) { }
+    private final AtomicReference<ReceivedPresentation> pendingPresentation=new AtomicReference<>();
+    private final AtomicReference<PresentationProtocol.Ack> presentationAck=new AtomicReference<>();
+    private final AtomicBoolean presentationBoundary=new AtomicBoolean();
+    private final AtomicLong presentationObservedContext=new AtomicLong();
+    private PresentationProtocol.Proof presentationProof;
+    private final PresentationCutCodec.Assembly presentationAssembly=new PresentationCutCodec.Assembly();
+    private PresentationConsumer presentationConsumer;
+    private volatile PresentationConsumer.View presentationView;
+    private volatile PresentationCutCodec.Decoded presentationCut;
+    private long lastPresentationAckOffered;
+    /** Opt-in explícito; o fluxo legado permanece na aplicação negociada originalmente. */
+    public boolean presentationApplication(){return presentationApplication;}
+    /** Último conjunto G/K/P efetivamente adotado pelo owner de apresentação. */
+    public PresentationCutCodec.Decoded presentationCut(){return presentationCut;}
     private volatile SkillProtocol.State skillState;
     /** Expõe somente estados da revisão ativa; eventos repetidos são filtrados pelo renderer. */
     public SkillProtocol.State skills(){var value=skillState;return connected()&&revisions!=null&&!revisions.blocked()&&value!=null&&revisions.accepts(value.hash())?value:null;}
@@ -96,6 +112,11 @@ public final class LocalClient implements AutoCloseable {
         java.util.Objects.requireNonNull(selection);java.util.Objects.requireNonNull(assets);
         return new LocalClient(address,port,selection.name(),lan,true,true,radmin,source,assets,selection,true,true);
     }
+    /** Negocia somente o contrato 8; recusa não inicia fallback nem nova tentativa automática. */
+    public static LocalClient presentationGame(InetAddress address,int port,SessionCharacterSelection selection,boolean lan,boolean radmin,InetAddress source,com.projetok.studio.AssetCatalog.Result assets)throws IOException {
+        java.util.Objects.requireNonNull(selection);java.util.Objects.requireNonNull(assets);
+        return new LocalClient(address,port,selection.name(),lan,true,true,radmin,source,assets,selection,true,true,true);
+    }
     /** Escolha inicial conservada na reconexao; null identifica os clientes historicos. */
     public SessionCharacterSelection characterSelection(){return characterSelection;}
     private LocalClient(InetAddress address,int port,String name,boolean lan,boolean cosmetics,boolean combat,boolean radmin,InetAddress source)throws IOException{
@@ -111,6 +132,11 @@ public final class LocalClient implements AutoCloseable {
         this(address,port,name,lan,cosmetics,combat,radmin,source,contentAssets,selection,gameplay,false);
     }
     private LocalClient(InetAddress address,int port,String name,boolean lan,boolean cosmetics,boolean combat,boolean radmin,InetAddress source,com.projetok.studio.AssetCatalog.Result contentAssets,SessionCharacterSelection selection,boolean gameplay,boolean skillApplication)throws IOException {
+        this(address,port,name,lan,cosmetics,combat,radmin,source,contentAssets,selection,gameplay,skillApplication,false);
+    }
+    /** Construtor integral mantém o opt-in novo separado dos defaults legados. */
+    private LocalClient(InetAddress address,int port,String name,boolean lan,boolean cosmetics,boolean combat,boolean radmin,InetAddress source,com.projetok.studio.AssetCatalog.Result contentAssets,SessionCharacterSelection selection,boolean gameplay,boolean skillApplication,boolean presentationApplication)throws IOException {
+        this.presentationApplication=presentationApplication;
         this.gameplay=gameplay;
         this.skillApplication=skillApplication;
         this.characterSelection=selection;
@@ -119,7 +145,7 @@ public final class LocalClient implements AutoCloseable {
         if(!radmin&&!address.isLoopbackAddress()&&(!lan||!address.isSiteLocalAddress()||address.isAnyLocalAddress()||address.isMulticastAddress()))throw new IllegalArgumentException("Endereco privado LAN exige opcao explicita");new Protocol.Hello(1,name);
         socket=new Socket();try{
             if(radmin)socket.bind(new InetSocketAddress(source==null?RadminAccess.clientSource():RadminAccess.requireLocal(source),0));
-            socket.connect(new InetSocketAddress(address,port),2000);socket.setSoTimeout(3000);socket.setTcpNoDelay(true);input=new BufferedInputStream(socket.getInputStream(),8192);output=new BufferedOutputStream(socket.getOutputStream(),8192);Protocol.write(output,new Protocol.Hello(selection!=null?(skillApplication?Protocol.SKILL_APPLICATION:gameplay?Protocol.GAMEPLAY_APPLICATION:Protocol.CHARACTER_APPLICATION):contentAssets!=null?Protocol.CONTENT_APPLICATION:combat?Protocol.COMBAT_APPLICATION:cosmetics?Protocol.COSMETIC_APPLICATION:1,name));
+            socket.connect(new InetSocketAddress(address,port),2000);socket.setSoTimeout(3000);socket.setTcpNoDelay(true);input=new BufferedInputStream(socket.getInputStream(),8192);output=new BufferedOutputStream(socket.getOutputStream(),8192);Protocol.write(output,new Protocol.Hello(selection!=null?(presentationApplication?PresentationProtocol.APPLICATION:skillApplication?Protocol.SKILL_APPLICATION:gameplay?Protocol.GAMEPLAY_APPLICATION:Protocol.CHARACTER_APPLICATION):contentAssets!=null?Protocol.CONTENT_APPLICATION:combat?Protocol.COMBAT_APPLICATION:cosmetics?Protocol.COSMETIC_APPLICATION:1,name));
             if(selection!=null)Protocol.write(output,new Protocol.CharacterCreate(selection.race(),selection.hair(),selection.clothing()));
             var reply=Protocol.read(input);
             if(!(reply instanceof Protocol.Welcome welcome)){
@@ -128,18 +154,102 @@ public final class LocalClient implements AutoCloseable {
                 throw new IOException("Conexao recusada: "+(selection!=null&&reply instanceof Protocol.Error rejected?rejected.reason():reply));
             }
             id=welcome.id();
+            if(presentationApplication){var contract=Protocol.read(input);if(!(contract instanceof PresentationProtocol.Proof proof))throw new IOException("Contrato de apresentacao ausente apos Welcome");presentationProof=proof;presentationObservedContext.set(proof.context());presentationConsumer=new PresentationConsumer(proof);}
         }catch(IOException error){try{socket.close();}catch(IOException ignored){}String message=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");if(selection!=null&&!message.startsWith("Servidor desatualizado:")&&!message.startsWith("Conexao recusada:"))throw new IOException("Nao foi possivel entrar com o personagem. Confira a conexao e atualize o servidor se ele ainda nao oferece criacao de personagem. "+message,error);throw error;}
         catch(RuntimeException error){try{socket.close();}catch(IOException ignored){}throw error;}
         if(contentAssets!=null)revisions=new ClientRevisionSync(contentAssets,m->{if(!enqueue(m))close();},()->{state=null;taggedSnapshot=null;});
-        reader=new Thread(()->{try{while(!closed.get()){var message=Protocol.read(input);String receivedRevision="";if(skillApplication&&message instanceof SkillProtocol.State skills){if(revisions.accepts(skills.hash())&&(skillState==null||!skillState.hash().equals(skills.hash())||skills.tick()>=skillState.tick()))skillState=skills;continue;}if(gameplay&&message instanceof GameplayProtocol.Energy energy){acceptEnergy(energy);continue;}if(gameplay&&message instanceof GameplayProtocol.Attributes attributes){if(revisions.accepts(attributes.hash()))attributeState=attributes;continue;}if(revisions!=null&&message instanceof Protocol.Content c){revisions.receive(c);continue;}if(revisions!=null){if(gameplay&&message instanceof GameplayProtocol.State sheetState){if(!revisions.accepts(sheetState.hash())||sheetState.combat().session().world().tick()<=revisionTickFloor)continue;playerSheet=sheetState.sheet();message=new Protocol.RevisionState(sheetState.hash(),sheetState.combat());}if(message instanceof Protocol.RevisionState r){if(!revisions.accepts(r.hash())||r.state().session().world().tick()<=revisionTickFloor)continue;receivedRevision=r.hash();message=r.state();}else if(!(message instanceof Protocol.Pong))throw new IOException("Snapshot sem revisao");}if(combat&&message instanceof Protocol.Pong pong){if(pong.nonce()==pendingPing){long elapsed=System.nanoTime()-pingStarted;latencyMillis=elapsed/1_000_000d;if(diagnostics.enabled)diagnostics.rtt.add(elapsed);pendingPing=0;}continue;}Protocol.State next;if(combat&&message instanceof Protocol.CombatState c){if(state==null||c.session().world().tick()>state.tick()){combatEvents=c.events();region=c.region();quests=c.quests();}message=c.session();}if(cosmetics&&message instanceof Protocol.SessionState extended){next=extended.world();if(state!=null&&next.tick()<=state.tick()){if(diagnostics.enabled)diagnostics.staleSnapshots++;continue;}var byId=new java.util.HashMap<Integer,Protocol.Appearance>();extended.appearances().forEach(a->byId.put(a.id(),a));appearances=java.util.Map.copyOf(byId);}else if(message instanceof Protocol.State plain){next=plain;}else throw new IOException("Resposta inesperada");if(state==null||next.tick()>state.tick()){diagnostics.received(System.nanoTime());state=next;if(revisions!=null){revisionTickFloor=Math.max(revisionTickFloor,next.tick());taggedSnapshot=new TaggedSnapshot(receivedRevision,next);}synchronized(changed){changed.notifyAll();}var listener=snapshotListener;if(listener!=null)listener.run();}}}catch(IOException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}finally{close();appearances=java.util.Map.of();}},"coop-client-reader-"+id);
-        writer=new Thread(()->{try{while(!closed.get()){var next=outgoing.take();long start=System.nanoTime();if(next instanceof Protocol.Ping ping&&ping.nonce()==pendingPing)pingStarted=start;diagnostics.write(output,next);if(diagnostics.enabled){diagnostics.writes.add(System.nanoTime()-start);diagnostics.outboundQueue=outgoing.size();}}}catch(IOException|InterruptedException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}finally{close();}},"coop-client-writer-"+id);
+        reader=new Thread(()->{try{while(!closed.get()){var message=Protocol.read(input);if(presentationApplication&&receivePresentation(message))continue;String receivedRevision="";if(skillApplication&&message instanceof SkillProtocol.State skills){if(revisions.accepts(skills.hash())&&(skillState==null||!skillState.hash().equals(skills.hash())||skills.tick()>=skillState.tick()))skillState=skills;continue;}if(gameplay&&message instanceof GameplayProtocol.Energy energy){acceptEnergy(energy);continue;}if(gameplay&&message instanceof GameplayProtocol.Attributes attributes){if(revisions.accepts(attributes.hash()))attributeState=attributes;continue;}if(revisions!=null&&message instanceof Protocol.Content c){revisions.receive(c);continue;}if(revisions!=null){if(gameplay&&message instanceof GameplayProtocol.State sheetState){if(!revisions.accepts(sheetState.hash())||sheetState.combat().session().world().tick()<=revisionTickFloor)continue;playerSheet=sheetState.sheet();message=new Protocol.RevisionState(sheetState.hash(),sheetState.combat());}if(message instanceof Protocol.RevisionState r){if(!revisions.accepts(r.hash())||r.state().session().world().tick()<=revisionTickFloor)continue;receivedRevision=r.hash();message=r.state();}else if(!(message instanceof Protocol.Pong))throw new IOException("Snapshot sem revisao");}if(combat&&message instanceof Protocol.Pong pong){if(pong.nonce()==pendingPing){long elapsed=System.nanoTime()-pingStarted;latencyMillis=elapsed/1_000_000d;if(diagnostics.enabled)diagnostics.rtt.add(elapsed);pendingPing=0;}continue;}Protocol.State next;if(combat&&message instanceof Protocol.CombatState c){if(state==null||c.session().world().tick()>state.tick()){combatEvents=c.events();region=c.region();quests=c.quests();}message=c.session();}if(cosmetics&&message instanceof Protocol.SessionState extended){next=extended.world();if(state!=null&&next.tick()<=state.tick()){if(diagnostics.enabled)diagnostics.staleSnapshots++;continue;}var byId=new java.util.HashMap<Integer,Protocol.Appearance>();extended.appearances().forEach(a->byId.put(a.id(),a));appearances=java.util.Map.copyOf(byId);}else if(message instanceof Protocol.State plain){next=plain;}else throw new IOException("Resposta inesperada");if(state==null||next.tick()>state.tick()){diagnostics.received(System.nanoTime());state=next;if(revisions!=null){revisionTickFloor=Math.max(revisionTickFloor,next.tick());taggedSnapshot=new TaggedSnapshot(receivedRevision,next);}synchronized(changed){changed.notifyAll();}var listener=snapshotListener;if(listener!=null)listener.run();}}}catch(IOException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}finally{close();appearances=java.util.Map.of();}},"coop-client-reader-"+id);
+        writer=new Thread(()->{if(presentationApplication){writePresentation();return;}try{while(!closed.get()){var next=outgoing.take();long start=System.nanoTime();if(next instanceof Protocol.Ping ping&&ping.nonce()==pendingPing)pingStarted=start;diagnostics.write(output,next);if(diagnostics.enabled){diagnostics.writes.add(System.nanoTime()-start);diagnostics.outboundQueue=outgoing.size();}}}catch(IOException|InterruptedException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}finally{close();}},"coop-client-writer-"+id);
         reader.setDaemon(true);writer.setDaemon(true);reader.start();writer.start();
+    }
+    /** Reader só remonta e substitui um lote completo; não aplica G/K/P nem confirma ACK. */
+    private boolean receivePresentation(Protocol.Message message)throws IOException {
+        if(message instanceof PresentationProtocol.Part part) {
+            long received=System.nanoTime();var complete=presentationAssembly.offer(part,received);
+            var header=part.header();
+            if(!header.authority().equals(presentationProof.authority()))throw new IOException("Autoridade de apresentacao divergente");
+            if(header.context()>presentationObservedContext.get()&&(header.flags()&PresentationProtocol.RESET_BASELINE)!=0){
+                presentationObservedContext.set(header.context());pendingPresentation.set(null);presentationAck.set(null);presentationBoundary.set(true);
+                var listener=snapshotListener;if(listener!=null)listener.run();
+            }
+            if(complete!=null){
+                var incoming=new ReceivedPresentation(complete,received);
+                // Sem aplicação durante saturação, o último elegível ainda precisa alcançar a EDT.
+                // Mantém um só lote: ineligível não destrói a única possibilidade de drenar o ledger.
+                pendingPresentation.updateAndGet(previous->previous!=null
+                        &&previous.cut().header().authority().equals(complete.header().authority())
+                        &&previous.cut().header().context()==complete.header().context()
+                        &&(previous.cut().header().flags()&PresentationProtocol.ACK_INELIGIBLE)==0
+                        &&(complete.header().flags()&PresentationProtocol.ACK_INELIGIBLE)!=0?previous:incoming);
+                var listener=snapshotListener;if(listener!=null)listener.run();
+            }
+            return true;
+        }
+        if(message instanceof Protocol.Content content){
+            if(content.kind()==Protocol.ContentKind.BEGIN||content.kind()==Protocol.ContentKind.ACTIVATE||content.kind()==Protocol.ContentKind.ABORT){pendingPresentation.set(null);presentationBoundary.set(true);}
+            return false;
+        }
+        if(message instanceof Protocol.Pong||message instanceof GameplayProtocol.Energy||message instanceof GameplayProtocol.Attributes)return false;
+        throw new IOException("Mensagem fora do contrato de apresentacao");
+    }
+
+    /** Writer novo conserva ACK em um slot separado e limita escritas a menos de 30 ACK/s. */
+    private void writePresentation(){
+        long lastAckWrite=0;boolean acknowledged=false;
+        try {
+            while(!closed.get()) {
+                var command=outgoing.poll(10,TimeUnit.MILLISECONDS);
+                if(command!=null)diagnostics.write(output,command);
+                long now=System.nanoTime();
+                if(!acknowledged||now-lastAckWrite>=34_000_000L){var ack=presentationAck.getAndSet(null);if(ack!=null){diagnostics.write(output,ack);lastAckWrite=System.nanoTime();acknowledged=true;}}
+            }
+        }catch(IOException|InterruptedException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}
+        finally {close();}
+    }
+
+    /**
+     * EDT adota um único conjunto físico/recursos/lifecycle, depois disponibiliza seu ACK.
+     * Um corte atrasado pode atualizar dados físicos sem autorizar ocultação velha.
+     */
+    public PresentationConsumer.View applyPresentation(){
+        if(!presentationApplication)return null;
+        if(!javax.swing.SwingUtilities.isEventDispatchThread())throw new IllegalStateException("Apresentação fora da EDT");
+        long now=System.nanoTime();
+        if(!connected()){presentationConsumer.disconnect();presentationView=presentationConsumer.view(now);return presentationView;}
+        if(presentationBoundary.getAndSet(false))presentationConsumer.invalidate(PresentationConsumer.Reason.SCOPE);
+        if(revisions.blocked()){pendingPresentation.set(null);presentationConsumer.invalidate(PresentationConsumer.Reason.SCOPE);presentationView=presentationConsumer.view(now);return presentationView;}
+        var incoming=pendingPresentation.getAndSet(null);
+        if(incoming!=null&&incoming.cut().header().context()>=presentationObservedContext.get()&&revisions.accepts(incoming.cut().header().hash())) {
+            var result=presentationConsumer.apply(incoming.cut(),incoming.received(),now);
+            if(result!=null) {
+                var cut=result.cut();var combat=cut.gameplay().combat();var session=combat.session();
+                playerSheet=cut.gameplay().sheet();skillState=cut.skills();combatEvents=combat.events();region=combat.region();quests=combat.quests();
+                var byId=new java.util.HashMap<Integer,Protocol.Appearance>();session.appearances().forEach(a->byId.put(a.id(),a));appearances=java.util.Map.copyOf(byId);
+                state=session.world();taggedSnapshot=new TaggedSnapshot(cut.header().hash(),state);revisionTickFloor=Math.max(revisionTickFloor,state.tick());
+                presentationCut=cut;diagnostics.received(incoming.received());
+                synchronized(changed){changed.notifyAll();}
+                if(result.acknowledgement()!=null){presentationAck.set(result.acknowledgement());lastPresentationAckOffered=now;}
+            }
+        }
+        // O último elegível continua reconhecível mesmo durante cortes ACK_INELIGIBLE.
+        if(now-lastPresentationAckOffered>=250_000_000L){var retry=presentationConsumer.acknowledgementForRetry();if(retry!=null&&retry.context()>=presentationObservedContext.get()){presentationAck.set(retry);lastPresentationAckOffered=now;}}
+        if(presentationCut!=null&&presentationCut.header().context()<presentationObservedContext.get())presentationConsumer.invalidate(PresentationConsumer.Reason.SCOPE);
+        presentationView=presentationConsumer.view(now);return presentationView;
+    }
+
+    /** Frescor é reavaliado no repaint, mesmo que um timer anterior tenha sido atrasado pela EDT. */
+    public PresentationConsumer.View presentationView(){
+        if(!presentationApplication)return null;
+        if(!javax.swing.SwingUtilities.isEventDispatchThread())throw new IllegalStateException("Vista fora da EDT");
+        if(!connected())presentationConsumer.disconnect();
+        else if(presentationBoundary.get()||revisions.blocked()||presentationCut!=null&&presentationCut.header().context()<presentationObservedContext.get())presentationConsumer.invalidate(PresentationConsumer.Reason.SCOPE);
+        presentationView=presentationConsumer.view(System.nanoTime());return presentationView;
     }
     private boolean enqueue(Protocol.Message message){boolean accepted=outgoing.offer(message);if(diagnostics.enabled){diagnostics.outboundQueue=outgoing.size();if(!accepted)diagnostics.rejectedMessages++;}return accepted;}
     private boolean enqueueCommand(Protocol.Message command){if(revisions!=null){if(revisions.blocked())return false;return enqueue(new Protocol.RevisionCommand(revisions.hash(),command));}return enqueue(command);}
     public int id(){return id;}public Protocol.State snapshot(){if(revisions==null)return state;var tagged=taggedSnapshot;return tagged!=null&&revisions.accepts(tagged.hash())?tagged.state():null;}public boolean connected(){return !closed.get();}public String problem(){return problem;}
     /** Reconexão explícita cria nova sessão efêmera; chamar em worker, nunca na EDT. */
-    public LocalClient reconnect()throws IOException{if(connected())throw new IllegalStateException("Encerre a conexão anterior antes de reconectar");return new LocalClient(address,port,publicName,lanAllowed,cosmetics,combat,radmin,selectedSource,revisionAssets,characterSelection,gameplay,skillApplication);}
+    public LocalClient reconnect()throws IOException{if(connected())throw new IllegalStateException("Encerre a conexão anterior antes de reconectar");return new LocalClient(address,port,publicName,lanAllowed,cosmetics,combat,radmin,selectedSource,revisionAssets,characterSelection,gameplay,skillApplication,presentationApplication);}
     public boolean supportsCosmetics(){return cosmetics;}
     public java.util.Map<Integer,Protocol.Appearance> appearances(){return appearances;}
     public synchronized boolean gameplay(GameplayProtocol.Operation operation,String target){if(closed.get()||!gameplay||revisions.blocked())return false;return enqueueCommand(new GameplayProtocol.Request(++sequence,operation,target));}
@@ -151,5 +261,5 @@ public final class LocalClient implements AutoCloseable {
     public Protocol.State await(java.util.function.Predicate<Protocol.State> predicate,Duration timeout)throws InterruptedException,TimeoutException{
         long deadline=System.nanoTime()+timeout.toNanos();synchronized(changed){while(true){var visible=snapshot();if(visible!=null&&predicate.test(visible))return visible;long left=deadline-System.nanoTime();if(left<=0||closed.get())throw new TimeoutException("Snapshot esperado ausente: "+problem);TimeUnit.NANOSECONDS.timedWait(changed,left);}}
     }
-    public void close(){if(!closed.compareAndSet(false,true))return;snapshotListener=null;skillState=null;if(revisions!=null)revisions.close();appearances=java.util.Map.of();try{socket.close();}catch(IOException ignored){}reader.interrupt();writer.interrupt();synchronized(changed){changed.notifyAll();}}
+    public void close(){if(!closed.compareAndSet(false,true))return;snapshotListener=null;skillState=null;pendingPresentation.set(null);presentationAck.set(null);presentationCut=null;if(revisions!=null)revisions.close();appearances=java.util.Map.of();try{socket.close();}catch(IOException ignored){}reader.interrupt();writer.interrupt();synchronized(changed){changed.notifyAll();}}
 }

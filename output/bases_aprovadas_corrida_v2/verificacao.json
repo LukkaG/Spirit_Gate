@@ -1,0 +1,81 @@
+{
+  "frames": 128,
+  "models": [
+    "Masculina",
+    "Feminina"
+  ],
+  "directions": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "frames_per_direction": 8,
+  "frame_ms": 70,
+  "cycle_ms": 560,
+  "art_source": "image_gen nativo",
+  "composition": "Cabeças originais em camadas separadas; corpos gerados e registrados com escala única de 0.25.",
+  "pixelhand": "128 imports e exports indexados; proveniência preservada em quarentena.",
+  "artistic_approval": false,
+  "in_game_test": false,
+  "browser_playback_test": false,
+  "visual_review": "Pranchas das 16 sequências e bundles PixelHand inspecionados; junção do pescoço corrigida. Avaliação artística do usuário pendente.",
+  "checks": {
+    "Masculina": {
+      "heads_rgba_exact": 64,
+      "palette_exact": true,
+      "alpha_binary": true,
+      "canvas": [
+        64,
+        64
+      ],
+      "no_edge_clipping": true,
+      "unique_poses_per_direction": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "pixelhand_roundtrip": 64,
+      "aseprite_roundtrip": 64,
+      "aseprite_layers": [
+        "Corpo_corrida",
+        "Cabeca_aprovada"
+      ]
+    },
+    "Feminina": {
+      "heads_rgba_exact": 64,
+      "palette_exact": true,
+      "alpha_binary": true,
+      "canvas": [
+        64,
+        64
+      ],
+      "no_edge_clipping": true,
+      "unique_poses_per_direction": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "pixelhand_roundtrip": 64,
+      "aseprite_roundtrip": 64,
+      "aseprite_layers": [
+        "Corpo_corrida",
+        "Cabeca_aprovada"
+      ]
+    }
+  }
+}

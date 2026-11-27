@@ -1,0 +1,29 @@
+{
+  "model": "Feminina",
+  "action": "run",
+  "loop": true,
+  "directions": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "route": "AutoSprite",
+  "status": "blocked_no_credits",
+  "generated": false,
+  "credits_required": 15,
+  "expected_source_frames_per_direction": 25,
+  "delivery_cell": [
+    64,
+    64
+  ],
+  "source": "C:\\Users\\lucas\\OneDrive\\Desktop\\REA\\Spirit_Gate_VFX\\Character_Animations_Base_Aprovada_v1\\Base_Aprovada\\Feminina",
+  "source_sha256": "2a8aac777a184f15d5d7920175aece7673fb772fad5b5f863ec991bd58beca8c",
+  "reference": "References/S.png",
+  "prompt": "prompt.txt",
+  "preserve_originals": true
+}

@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Rpg', 'Sprites', 'Studio', 'Map', 'Mobs')][string]$Mode = 'Rpg',
+    [ValidateSet('Rpg', 'Sprites', 'Studio', 'Map', 'Mobs', 'PrivateClient')][string]$Mode = 'Rpg',
     [string]$MapFolder = '',
+    [string]$EndpointConfig = '',
     [switch]$Geometric,
     [switch]$BuildOnly
 )
@@ -9,11 +10,23 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 try {
     $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+    # Resolve antes da troca de diretório para aceitar caminhos externos relativos ao operador.
+    if ($Mode -eq 'PrivateClient') {
+        if (-not $EndpointConfig -or -not (Test-Path -LiteralPath $EndpointConfig -PathType Leaf)) {
+            throw 'Informe -EndpointConfig com o arquivo properties do ensaio autorizado.'
+        }
+        $EndpointConfig = (Resolve-Path -LiteralPath $EndpointConfig).Path
+    }
     Set-Location -LiteralPath $project
+    # O cache compara somente fontes/recursos: trocar o endpoint externo não recompila.
     $build = & (Join-Path $PSScriptRoot 'compile-local.ps1') -PassThru
     if ($BuildOnly) { Write-Host '[Spirit Gate] Compilacao concluida.'; exit 0 }
     $javaArguments = @()
     switch ($Mode) {
+        'PrivateClient' {
+            $entry = 'com.projetok.multiplayer.RpgNetworkClientLauncher'
+            $clientArguments = @('--endpoint-config', $EndpointConfig)
+        }
         'Mobs' { $entry = 'com.projetok.rpg.MobPlaytest'; $clientArguments = @() }
         'Studio' { $entry = 'com.projetok.studio.WorldStudio'; $clientArguments = @('--project', $project) }
         'Map' {

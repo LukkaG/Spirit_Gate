@@ -1,0 +1,10 @@
+# Copie para um arquivo local e informe o IPv4 real aprovado para o ensaio.
+# Host vazio impede conectar por acidente a um endereço exemplificativo.
+# Alterar este arquivo não exige recompilar. Nenhuma credencial deve ser gravada aqui.
+host=
+port=54557
+application=7
+name=Convidado
+race=reaper
+hair=none
+clothing=none

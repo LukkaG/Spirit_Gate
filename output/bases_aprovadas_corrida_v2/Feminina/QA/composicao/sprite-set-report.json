@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "registration": "Coordenadas fixas, sem recentralizar por bbox",
+  "cell": [
+    64,
+    64
+  ],
+  "rows": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "frames_per_row": 8,
+  "durations_ms": [
+    70,
+    70,
+    70,
+    70,
+    70,
+    70,
+    70,
+    70
+  ]
+}

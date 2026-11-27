@@ -1,0 +1,29 @@
+{
+  "model": "Masculina",
+  "action": "run",
+  "loop": true,
+  "directions": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "route": "AutoSprite",
+  "status": "blocked_no_credits",
+  "generated": false,
+  "credits_required": 15,
+  "expected_source_frames_per_direction": 25,
+  "delivery_cell": [
+    64,
+    64
+  ],
+  "source": "C:\\Users\\lucas\\OneDrive\\Desktop\\REA\\Spirit_Gate_VFX\\Character_Animations_Base_Aprovada_v1\\Base_Aprovada\\Masculina",
+  "source_sha256": "1075c1688bffe24fa102d3fb2b5a985366ccecf882366f9d6b1b2a394890b985",
+  "reference": "References/S.png",
+  "prompt": "prompt.txt",
+  "preserve_originals": true
+}

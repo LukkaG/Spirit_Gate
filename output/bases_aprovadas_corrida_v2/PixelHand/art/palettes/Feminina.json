@@ -1,0 +1,135 @@
+{
+  "id": "Feminina",
+  "origin": "derived in-repo from declared base hues",
+  "base_hues": null,
+  "single": {
+    "c0": {
+      "rgb": "#ebd9c4",
+      "role": "general"
+    },
+    "c1": {
+      "rgb": "#f0bd9d",
+      "role": "general"
+    },
+    "c2": {
+      "rgb": "#f1bb9a",
+      "role": "general"
+    },
+    "c3": {
+      "rgb": "#efbb9a",
+      "role": "general"
+    },
+    "c4": {
+      "rgb": "#f1ba99",
+      "role": "general"
+    },
+    "c5": {
+      "rgb": "#efba99",
+      "role": "general"
+    },
+    "c6": {
+      "rgb": "#f0b998",
+      "role": "general"
+    },
+    "c7": {
+      "rgb": "#f0b895",
+      "role": "general"
+    },
+    "c8": {
+      "rgb": "#ecb897",
+      "role": "general"
+    },
+    "c9": {
+      "rgb": "#edb594",
+      "role": "general"
+    },
+    "c10": {
+      "rgb": "#ebb594",
+      "role": "general"
+    },
+    "c11": {
+      "rgb": "#eab494",
+      "role": "general"
+    },
+    "c12": {
+      "rgb": "#eab392",
+      "role": "general"
+    },
+    "c13": {
+      "rgb": "#eab191",
+      "role": "general"
+    },
+    "c14": {
+      "rgb": "#e9b292",
+      "role": "general"
+    },
+    "c15": {
+      "rgb": "#e2b091",
+      "role": "general"
+    },
+    "c16": {
+      "rgb": "#e0a88a",
+      "role": "general"
+    },
+    "c17": {
+      "rgb": "#d99f82",
+      "role": "general"
+    },
+    "c18": {
+      "rgb": "#ca9b81",
+      "role": "general"
+    },
+    "c19": {
+      "rgb": "#c89177",
+      "role": "general"
+    },
+    "c20": {
+      "rgb": "#c08970",
+      "role": "general"
+    },
+    "c21": {
+      "rgb": "#b47d67",
+      "role": "general"
+    },
+    "c22": {
+      "rgb": "#a27b67",
+      "role": "general"
+    },
+    "c23": {
+      "rgb": "#9d6d5b",
+      "role": "general"
+    },
+    "c24": {
+      "rgb": "#916353",
+      "role": "general"
+    },
+    "c25": {
+      "rgb": "#845749",
+      "role": "general"
+    },
+    "c26": {
+      "rgb": "#714f44",
+      "role": "general"
+    },
+    "c27": {
+      "rgb": "#66443a",
+      "role": "general"
+    },
+    "c28": {
+      "rgb": "#5a3b33",
+      "role": "general"
+    },
+    "c29": {
+      "rgb": "#4e352f",
+      "role": "general"
+    },
+    "c30": {
+      "rgb": "#472e28",
+      "role": "general"
+    },
+    "c31": {
+      "rgb": "#39231f",
+      "role": "general"
+    }
+  }
+}

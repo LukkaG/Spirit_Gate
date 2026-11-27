@@ -1,0 +1,898 @@
+[
+  {
+    "id": "Masculina_N_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_N_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\N\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_N_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_N_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NE_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NE\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NE_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NE_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_E_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\E\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_E_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_E_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SE_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SE\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SE_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SE_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_S_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\S\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_S_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_S_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_SW_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\SW\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_SW_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_SW_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_W_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\W\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_W_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_W_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Masculina_NW_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Masculina\\Frames\\NW\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Masculina_NW_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Masculina_NW_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_N_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\N\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_N_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_N_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NE_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NE\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NE_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NE_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_E_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\E\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_E_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_E_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SE_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SE\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SE_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SE_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_S_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\S\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_S_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_S_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_SW_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\SW\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_SW_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_SW_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_W_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\W\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_W_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_W_07.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_00",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\00.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_00.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_00.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_01",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\01.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_01.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_01.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_02",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\02.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_02.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_02.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_03",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\03.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_03.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_03.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_04",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\04.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_04.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_04.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_05",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\05.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_05.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_05.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_06",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\06.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_06.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_06.grid",
+    "worst_delta": 0
+  },
+  {
+    "id": "Feminina_NW_07",
+    "input": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\Feminina\\Frames\\NW\\07.png",
+    "output": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\out\\Feminina_NW_07.png",
+    "quarantined": "C:\\Users\\lucas\\Documents\\GitHub\\Projeto-K\\output\\bases_aprovadas_corrida_v2\\PixelHand\\art\\quarantine\\Feminina_NW_07.grid",
+    "worst_delta": 0
+  }
+]

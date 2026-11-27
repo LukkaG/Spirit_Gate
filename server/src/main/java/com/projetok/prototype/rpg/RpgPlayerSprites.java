@@ -18,7 +18,7 @@ public final class RpgPlayerSprites implements DebugPanel.ActorRenderer {
     public static final int DEFAULT_FRAME_MILLIS=250;
     public static final double DEFAULT_SCALE=0.5;
     private record Frame(BufferedImage image,int pivotX,int pivotY,Rectangle alpha) { }
-    private static Rectangle alphaBounds(BufferedImage image){int l=image.getWidth(),t=image.getHeight(),r=0,b=0;for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)if((image.getRGB(x,y)>>>24)!=0){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);b=Math.max(b,y+1);}return r<=l||b<=t?new Rectangle():new Rectangle(l,t,r-l,b-t);}
+    static Rectangle alphaBounds(BufferedImage image){int l=image.getWidth(),t=image.getHeight(),r=0,b=0;for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)if((image.getRGB(x,y)>>>24)!=0){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x+1);b=Math.max(b,y+1);}return r<=l||b<=t?new Rectangle():new Rectangle(l,t,r-l,b-t);}
     public java.awt.geom.Rectangle2D visualBounds(com.projetok.prototype.DirectionalAnimation.Direction direction,int walkFrame,boolean walking,float x,float y){var f=frames.get(direction+"."+(walking?walkFrame+1:0));return new java.awt.geom.Rectangle2D.Double(Math.round(x-f.pivotX()*scale)+f.alpha().x*scale,Math.round(y-f.pivotY()*scale)+f.alpha().y*scale,f.alpha().width*scale,f.alpha().height*scale);}
     private final Map<String,Frame> frames;
     private final RpgPlayerAnimation animation;
@@ -98,6 +98,33 @@ public final class RpgPlayerSprites implements DebugPanel.ActorRenderer {
         return new RpgPlayerSprites(frames,frameMillis,scale);
     }
     public double scale() { return scale; }
+    /** Mantém o idle original durante deslocamento quando a fonte não contém caminhada. */
+    public static RpgPlayerSprites staticIdle(Map<com.projetok.prototype.DirectionalAnimation.Direction,BufferedImage> images,int pivotX,int pivotY) {
+        Map<String,Frame> frames=new HashMap<>();
+        for(var direction:com.projetok.prototype.DirectionalAnimation.Direction.values()) {
+            var image=Objects.requireNonNull(images.get(direction),"Idle ausente: "+direction);
+            var frame=new Frame(image,pivotX,pivotY,alphaBounds(image));
+            frames.put(direction+".0",frame);frames.put(direction+".1",frame);
+        }
+        return new RpgPlayerSprites(frames,250,1);
+    }
+    /** Acrescenta caminhada residente com pivô fixo por direção, preservando os idles. */
+    public RpgPlayerSprites withWalkFrames(Map<com.projetok.prototype.DirectionalAnimation.Direction,java.util.List<BufferedImage>> images,
+                                         Map<com.projetok.prototype.DirectionalAnimation.Direction,Point> pivots,int millis) {
+        int count=images.get(com.projetok.prototype.DirectionalAnimation.Direction.FRONT).size();
+        if(count<1||count>32)throw new IllegalArgumentException("Quantidade de quadros inválida");
+        Map<String,Frame> result=new HashMap<>();
+        for(var direction:com.projetok.prototype.DirectionalAnimation.Direction.values()) {
+            result.put(direction+".0",frames.get(direction+".0"));
+            var list=images.get(direction);var pivot=Objects.requireNonNull(pivots.get(direction));
+            if(list.size()!=count)throw new IllegalArgumentException("Sequências incompatíveis");
+            for(int index=0;index<count;index++) {
+                var image=Objects.requireNonNull(list.get(index));
+                result.put(direction+"."+(index+1),new Frame(image,pivot.x,pivot.y,alphaBounds(image)));
+            }
+        }
+        return new RpgPlayerSprites(result,millis,scale);
+    }
     private static void validateScale(double scale) {
         if(!Double.isFinite(scale)||scale<0.1||scale>4.0) throw new IllegalArgumentException("spriteScale: 0.1..4.0");
     }

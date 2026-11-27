@@ -8,8 +8,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import static com.projetok.rpg.RpgSkillCatalog.*;
 
 /**
@@ -82,6 +85,65 @@ public final class RpgSkillEngine {
         public State { cooldowns = List.copyOf(cooldowns); }
     }
 
+    // --- Lifecycle interno opt-in; não constitui protocolo nem recibo de entrega ---
+
+    /** Disponibilidade explícita; lista vazia não certifica cobertura do mundo. */
+    public enum LifecycleStatus { DISABLED, READY, NEEDS_RECONCILIATION, FAILED }
+    /** Transição local única; NORMAL só existe depois do laço autoritativo de impactos. */
+    public enum ExecutionPhase { ATIVA, NORMAL, CANCELADA }
+    /** Motivo público mínimo; não infere logout, morte ou revisão sem informação do chamador. */
+    public enum ExecutionReason { NONE, REMOVAL, CLEAR, INCOMPATIBLE, TOKEN_INVALID }
+    /** Diagnóstico finito sem mensagem, stack trace, identidade persistente ou dados do receptor. */
+    public enum ObservationFailure { RECEIVER_EXCEPTION, REENTRANT_MUTATION, MISSING_BINDING, CAPACITY, COUNTER_EXHAUSTED }
+
+    /** Identidade efêmera fornecida pela autoridade; não usa UUID de save nem sequência de eventos. */
+    public record ExecutionIdentity(UUID authority, int participant, long generation, long execution) { }
+
+    /** Fato imutável em ticks do mundo original, com versão 1 para ATIVA e 2 para terminal. */
+    public record ExecutionTransition(ExecutionIdentity identity, ExecutionPhase phase,
+            String region, String domain, Position center, long startTick, long deadlineTick,
+            long sampleTick, int localVersion, ExecutionReason reason) { }
+
+    /** Consulta pura; FAILED nunca representa ausência confiável nem permite recuperação automática. */
+    public record LifecycleRead(LifecycleStatus status, List<ExecutionTransition> active,
+            ObservationFailure failure) {
+        /** Impede o consumidor de modificar o registro de execuções. */
+        public LifecycleRead { active = List.copyOf(active); }
+    }
+
+    /**
+     * Receptor síncrono na thread proprietária, sem espera, I/O ou mutação reentrante de gameplay.
+     * Falha comum invalida o canal; não há retry, retenção de entrega ou garantia de recebimento.
+     */
+    @FunctionalInterface
+    public interface LifecycleReceiver {
+        /** Recebe um fato imutável; pode consultar o engine, mas não modificá-lo. */
+        void accept(ExecutionTransition transition);
+    }
+
+    /**
+     * Vínculo opt-in de uma geração com seu mundo. O futuro owner deve preservar a mesma instância
+     * durante remove/clear e fornecer outra geração legítima ao substituir a participação.
+     * O contador pertence a um único engine, fora de Session; este núcleo não emite gerações.
+     */
+    public static final class ExecutionBinding {
+        private final UUID authority;
+        private final int participant;
+        private final long generation;
+        private final RpgWorld world;
+        private RpgSkillEngine owner;
+        private long lastExecution;
+
+        /** Instala apenas identidade explícita válida, sem extrair dados privados do mundo. */
+        public ExecutionBinding(UUID authority, int participant, long generation, RpgWorld world) {
+            this.authority = Objects.requireNonNull(authority);
+            this.world = Objects.requireNonNull(world);
+            if (participant < 1 || generation < 1) throw new IllegalArgumentException("Vínculo de execução inválido");
+            this.participant = participant;
+            this.generation = generation;
+        }
+    }
+
     private static final int MOB_BASE = 1_000_000;
     private static final int MAX_EVENTS = 16;
     private final Map<Integer, Session> sessions = new HashMap<>();
@@ -89,6 +151,12 @@ public final class RpgSkillEngine {
     private final ArrayDeque<Event> events = new ArrayDeque<>();
     private final Map<String, Dot> dots = new HashMap<>();
     private long sequence, clock;
+    private static final int MAX_OBSERVED_EXECUTIONS = 2;
+    private final LifecycleReceiver lifecycleReceiver;
+    private final Map<Integer, ExecutionBinding> executionBindings = new LinkedHashMap<>();
+    private final Map<Integer, LightningField> liveLightning = new LinkedHashMap<>();
+    private ObservationFailure observationFailure;
+    private boolean notifyingLifecycle;
 
     /** Estado por lançador; referências são descartadas em morte, troca de região ou saída. */
     private static final class Session {
@@ -108,7 +176,109 @@ public final class RpgSkillEngine {
     private record WindMark(long generation,Position position) { }
 
     /** Cria um executor vazio; a sessão e o domínio escolhido continuam pertencendo ao servidor. */
-    public RpgSkillEngine() { }
+    public RpgSkillEngine() { this(null); }
+
+    /** Cria o núcleo opt-in sem integrá-lo ao owner, rede ou persistência. Null mantém o default. */
+    public RpgSkillEngine(LifecycleReceiver receiver) { lifecycleReceiver = receiver; }
+
+    /**
+     * Registra no máximo dois vínculos correntes na thread proprietária, antes do cast observado.
+     * Não substitui vínculo com execução viva, não reativa canal falho e não limita casts físicos.
+     * Recriar uma instância com a mesma identidade para reiniciar o contador viola este contrato.
+     */
+    public boolean bindExecution(ExecutionBinding binding) {
+        if (rejectLifecycleReentry() || lifecycleReceiver == null || observationFailure != null) return false;
+        Objects.requireNonNull(binding);
+        if (binding.owner != null && binding.owner != this)
+            throw new IllegalArgumentException("Vínculo já pertence a outro executor");
+        var previous = executionBindings.get(binding.participant);
+        if (previous == binding) return true;
+        // A mesma geração corrente deve conservar seu objeto-contador, inclusive depois de clear.
+        if (previous != null && previous.authority.equals(binding.authority)
+                && previous.generation == binding.generation) return false;
+        if (liveLightning.containsKey(binding.participant)) return false;
+        if (previous == null && executionBindings.size() >= MAX_OBSERVED_EXECUTIONS) return false;
+        binding.owner = this;
+        executionBindings.put(binding.participant, binding);
+        return true;
+    }
+
+    /**
+     * Libera somente o vínculo esperado depois de terminalizar a execução. Não apaga contador,
+     * não afeta vínculo substituto e não reativa observabilidade; o owner controla seu lifetime.
+     */
+    public boolean releaseExecution(ExecutionBinding binding) {
+        if (rejectLifecycleReentry() || binding == null || liveLightning.containsKey(binding.participant)) return false;
+        return executionBindings.remove(binding.participant, binding);
+    }
+
+    /** Lê cópias elegíveis sem avançar física, cancelar campos ou declarar um snapshot FULL. */
+    public LifecycleRead readLifecycle() {
+        if (lifecycleReceiver == null) return new LifecycleRead(LifecycleStatus.DISABLED, List.of(), null);
+        if (observationFailure != null) return new LifecycleRead(LifecycleStatus.FAILED, List.of(), observationFailure);
+        var active = new ArrayList<ExecutionTransition>();
+        boolean stale = false;
+        for (var field : liveLightning.values()) {
+            var session = sessions.get(field.player);
+            if (!field.world.skillOwnsLightning(field) || field.world.skillTick() >= field.deadline()
+                    || session == null || session.world != field.world) stale = true;
+            else active.add(field.transition());
+        }
+        return new LifecycleRead(stale ? LifecycleStatus.NEEDS_RECONCILIATION : LifecycleStatus.READY, active, null);
+    }
+
+    /** Recusa mutações do callback antes de tocar em relógio, combate, sessões ou vínculos. */
+    private boolean rejectLifecycleReentry() {
+        if (!notifyingLifecycle) return false;
+        failObservation(ObservationFailure.REENTRANT_MUTATION);
+        return true;
+    }
+
+    /** Registra somente a primeira falha, com código finito e sem dados fornecidos pelo receptor. */
+    private void failObservation(ObservationFailure failure) {
+        if (observationFailure != null) return;
+        observationFailure = failure;
+        System.getLogger(RpgSkillEngine.class.getName()).log(System.Logger.Level.WARNING,
+                "Observabilidade de execução indisponível: " + failure.name());
+    }
+
+    /** Única fronteira que captura RuntimeException do receptor; falhas do engine continuam propagando. */
+    private void notifyLifecycle(ExecutionTransition transition) {
+        if (lifecycleReceiver == null || observationFailure != null) return;
+        notifyingLifecycle = true;
+        try {
+            lifecycleReceiver.accept(transition);
+        } catch (RuntimeException receiverFailure) {
+            failObservation(ObservationFailure.RECEIVER_EXCEPTION);
+        } finally {
+            notifyingLifecycle = false;
+        }
+    }
+
+    /** Só anuncia após construção e enqueue físicos; saturação/exaustão desabilitam apenas o canal. */
+    private void observeLightning(LightningField field) {
+        if (lifecycleReceiver == null || observationFailure != null) return;
+        var binding = executionBindings.get(field.player);
+        if (binding == null || binding.world != field.world) {
+            failObservation(ObservationFailure.MISSING_BINDING);
+            return;
+        }
+        var previous = liveLightning.get(field.player);
+        if (previous != null) previous.cancel(ExecutionReason.INCOMPATIBLE);
+        if (observationFailure != null) return;
+        if (liveLightning.size() >= MAX_OBSERVED_EXECUTIONS) {
+            failObservation(ObservationFailure.CAPACITY);
+            return;
+        }
+        if (binding.lastExecution == Long.MAX_VALUE) {
+            failObservation(ObservationFailure.COUNTER_EXHAUSTED);
+            return;
+        }
+        field.identity = new ExecutionIdentity(binding.authority, binding.participant,
+                binding.generation, ++binding.lastExecution);
+        liveLightning.put(field.player, field);
+        notifyLifecycle(field.transition());
+    }
 
     // --- Validação e lançamento sem consumo em recusas ---
 
@@ -117,6 +287,7 @@ public final class RpgSkillEngine {
      * Um alvo obrigatório inválido nunca vira ataque livre nem usa o inimigo mais próximo.
      */
     public boolean cast(int player, RpgWorld world, Cast request, Map<Integer, RpgWorld> players) {
+        if (rejectLifecycleReentry()) return false;
         if (player < 1 || world == null || request == null || players.get(player) != world
                 || request.slot() < 1 || request.slot() > 5 || !finite(request.x(), request.y())
                 || world.level() < DomainProgression.INITIATION_LEVEL) return false;
@@ -215,7 +386,11 @@ public final class RpgSkillEngine {
                 }
                 session.checkpoints.clear();session.checkpointUntil=0;
             }
-            case CIRCULAR_DASH -> pending.add(new LightningField(player,world,skill,origin));
+            case CIRCULAR_DASH -> {
+                var field = new LightningField(player,world,skill,origin);
+                pending.add(field);
+                observeLightning(field);
+            }
             case SENTRY -> { session.sentryShots = 1; session.sentryUntil = now + skill.mechanics().durationTicks(); session.sentryReady = now; world.skillSentry(true); }
             case CONE_VOLLEY -> {
                 var heading = direction(origin, aim); var sharedHits = new HashSet<String>();
@@ -257,6 +432,7 @@ public final class RpgSkillEngine {
      * O coordenador impede fallback para ataque básico enquanto o estado estiver ativo.
      */
     public boolean sentryAttack(int player, RpgWorld world, Cast request, Map<Integer, RpgWorld> players) {
+        if (rejectLifecycleReentry()) return false;
         var s = sessions.get(player);
         if (s == null || s.world != world || players.get(player) != world || !world.skillReady()
                 || s.sentryShots <= 0 || world.skillTick() >= s.sentryUntil || world.skillTick() < s.sentryReady) return false;
@@ -275,6 +451,7 @@ public final class RpgSkillEngine {
 
     /** Básico do arqueiro fora da Sentinela: flecha frontal, sem alvo, custo ou recarga de técnica. */
     public boolean basicArrow(int player,RpgWorld world,Map<Integer,RpgWorld> players){
+        if(rejectLifecycleReentry())return false;
         if(players.get(player)!=world||!world.skillBowUser())return false;
         var s=session(player,world);
         if(s.sentryShots>0&&world.skillTick()<s.sentryUntil||!world.skillReserveBasicArrow())return false;
@@ -286,12 +463,14 @@ public final class RpgSkillEngine {
 
     /** Sincroniza somente eventos e efeitos da população ao relógio global do coordenador. */
     public void clock(long tick) {
+        if (rejectLifecycleReentry()) return;
         if (tick < clock) throw new IllegalArgumentException("Relógio global não pode retroceder");
         clock = tick;
     }
 
     /** Avança impactos e deslocamentos uma vez por tick, sempre após a atualização do encontro. */
     public void tick(Map<Integer, RpgWorld> players) {
+        if (rejectLifecycleReentry()) return;
         for (int player : List.copyOf(sessions.keySet())) {
             var s = sessions.get(player);
             if (players.get(player) != s.world || s.world.networkState().hp() <= 0
@@ -304,7 +483,7 @@ public final class RpgSkillEngine {
                 task.last = task.world.skillTick();
                 if (task.advance()) pending.add(task);
             } else pending.add(task);
-        }
+        } else if (task instanceof LightningField field) field.cancel(ExecutionReason.INCOMPATIBLE);
         for (var s : sessions.values()) {
             if (s.sentryShots > 0 && s.world.skillTick() >= s.sentryUntil) stopSentry(s);
             if (s.world.skillTick() >= s.checkpointUntil) s.checkpoints.clear();
@@ -328,6 +507,9 @@ public final class RpgSkillEngine {
 
     /** Cancela ações pendentes e eventos do lançador em viagem, morte ou desconexão. */
     public void remove(int player) {
+        if (rejectLifecycleReentry()) return;
+        var field = liveLightning.get(player);
+        if (field != null) field.cancel(ExecutionReason.REMOVAL);
         for(var task:pending)if(task.player==player)task.cancel();
         var removed = sessions.remove(player);
         if (removed != null) { removed.world.skillDashing(false); stopSentry(removed); }
@@ -338,6 +520,8 @@ public final class RpgSkillEngine {
 
     /** Cancela o executor antes de ativar uma revisão; não retrocede o contador de eventos. */
     public void clear() {
+        if (rejectLifecycleReentry()) return;
+        for (var field : List.copyOf(liveLightning.values())) field.cancel(ExecutionReason.CLEAR);
         for(var task:pending)task.cancel();
         for (var s : sessions.values()) { s.world.skillClearControls(); s.world.skillDashing(false); stopSentry(s); for (var enemy : s.world.skillEnemies()) enemy.clearSkillEffects(); }
         sessions.clear(); pending.clear(); dots.clear(); events.clear();
@@ -674,22 +858,52 @@ public final class RpgSkillEngine {
     /** Corpo fixo e invulnerável por duração finita; os quatro dashes são somente apresentação. */
     private final class LightningField extends Pending {
         final Position center;final long start;boolean resolved;
+        final String domain;
+        ExecutionIdentity identity;
+        ExecutionPhase phase = ExecutionPhase.ATIVA;
+        ExecutionReason reason = ExecutionReason.NONE;
+        long terminalTick;
         LightningField(int player,RpgWorld world,Definition skill,Position origin){
             super(player,world,skill);center=origin;start=world.skillTick();
+            domain=world.progressView().domain();
             world.skillBeginLightning(this,start+skill.mechanics().durationTicks(),
                     enemy->areaContains(world,enemy,center,skill.radius()));
             // Marcador de fase, sem deslocamento: precisa ser distinto mesmo olhando para fora na borda.
             var phase=new Position(center.x()+(center.x()<world.skillSpace().width()/2?1:-1),center.y());
             emit(player,world,skill,center,phase);
         }
+        /** Mantém o laço físico existente e só fixa NORMAL depois de todos os impactos retornarem. */
         boolean advance(){
+            if(phase!=ExecutionPhase.ATIVA)return false;
             if(!world.skillOwnsLightning(this)){cancel();return false;}
             if(world.skillTick()-start<skill.mechanics().durationTicks())return true;
             if(!resolved){for(int cut=0;cut<skill.mechanics().hits();cut++)area(player,world,skill,center,skill.radius(),true);resolved=true;}
-            cancel();emit(player,world,skill,center,center);return false;
+            finish(ExecutionPhase.NORMAL,ExecutionReason.NONE);
+            emit(player,world,skill,center,center);return false;
         }
         /** O token por instância impede que um cancelamento atrasado afete outra conjuração. */
-        @Override void cancel(){world.skillEndLightning(this);}
+        @Override void cancel(){cancel(ExecutionReason.TOKEN_INVALID);}
+        /** Registra invalidação uma vez, inclusive se a referência estiver destacada em work. */
+        void cancel(ExecutionReason cause){finish(ExecutionPhase.CANCELADA,cause);}
+        /** Prazo da mesma base local usada pela janela física. */
+        long deadline(){return start+skill.mechanics().durationTicks();}
+        /** Copia somente identidade efêmera e dados imutáveis do escopo de início. */
+        ExecutionTransition transition(){
+            return new ExecutionTransition(identity,phase,region,domain,center,start,deadline(),
+                    phase==ExecutionPhase.ATIVA?world.skillTick():terminalTick,
+                    phase==ExecutionPhase.ATIVA?1:2,reason);
+        }
+        /** Resultado é fixado antes do callback; limpeza física independe de sua aceitação. */
+        void finish(ExecutionPhase result,ExecutionReason cause){
+            if(phase!=ExecutionPhase.ATIVA)return;
+            phase=result;reason=cause;terminalTick=world.skillTick();
+            liveLightning.remove(player,this);
+            try {
+                if(identity!=null)notifyLifecycle(transition());
+            } finally {
+                world.skillEndLightning(this);
+            }
+        }
     }
 
     // --- Consultas geométricas e auxiliares sem estado externo ---

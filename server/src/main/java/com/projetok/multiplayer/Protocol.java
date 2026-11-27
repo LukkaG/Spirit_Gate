@@ -13,17 +13,24 @@ public final class Protocol {
     public static final int GAMEPLAY_APPLICATION=6;
     /** Aplicação 7 acrescenta skills sem alterar os bytes das aplicações anteriores. */
     public static final int SKILL_APPLICATION=7;
-    public static boolean supportsGameplayApplication(int application){return application==GAMEPLAY_APPLICATION||application==SKILL_APPLICATION;}
+    public static boolean supportsGameplayApplication(int application){return application==GAMEPLAY_APPLICATION||supportsSkillsApplication(application);}
+    /** Herança explícita:8 conserva comandos de7, mas exige backend/transport integral opt-in. */
+    public static boolean supportsSkillsApplication(int application){return application==SKILL_APPLICATION||application==PresentationProtocol.APPLICATION;}
     public static boolean supportsCharacterApplication(int application){return application==CHARACTER_APPLICATION||supportsGameplayApplication(application);}
-    public sealed interface Message permits Hello,Welcome,Intent,State,Bye,Error,AppearanceRequest,SessionState,CombatState,WorldRequest,Ping,Pong,Content,RevisionState,RevisionCommand,CharacterCreate,GameplayProtocol.Request,GameplayProtocol.State,GameplayProtocol.Attributes,GameplayProtocol.Energy,SkillProtocol.Request,SkillProtocol.State { }
+    public sealed interface Message permits Hello,Welcome,Intent,State,Bye,Error,AppearanceRequest,SessionState,CombatState,WorldRequest,Ping,Pong,Content,RevisionState,RevisionCommand,CharacterCreate,GameplayProtocol.Request,GameplayProtocol.State,GameplayProtocol.Attributes,GameplayProtocol.Energy,SkillProtocol.Request,SkillProtocol.State,PresentationProtocol.Proof,PresentationProtocol.Part,PresentationProtocol.Ack,PresentationProtocol.Refusal { }
     /** Escolha inicial sem identidade, atributos de combate ou caminhos enviados pelo cliente. */
     public record CharacterCreate(String race,String hair,String clothing) implements Message {
         public CharacterCreate {
             com.projetok.rpg.CharacterRaces.get(race);
             var selection=new com.projetok.prototype.rpg.CosmeticCatalog.Selection(hair,clothing);
-            if("reaper".equals(race)&&!selection.equals(com.projetok.prototype.rpg.CosmeticCatalog.Selection.none()))
-                throw new IllegalArgumentException("Reaper utiliza a aparencia propria do atlas; cabelo e roupa devem ser none");
+            if("reaper".equals(race)&&!compatibleReaperCosmetics(selection))
+                throw new IllegalArgumentException("Reaper aceita apenas acessorios REA de teste ou none");
         }
+    }
+    /** Reaper aceita somente opções REA de teste; a disponibilidade é validada pelo servidor. */
+    public static boolean compatibleReaperCosmetics(com.projetok.prototype.rpg.CosmeticCatalog.Selection selection) {
+        return (selection.hair().equals("none")||selection.hair().matches("rea_h[0-9]{3}"))
+            &&(selection.clothing().equals("none")||selection.clothing().matches("rea_[pc][0-9]{3}"));
     }
     /** A capacidade de conteudo e compartilhada sem mudar os frames das aplicacoes anteriores. */
     public static boolean supportsContentApplication(int application){return application==CONTENT_APPLICATION||supportsCharacterApplication(application);}
@@ -93,6 +100,8 @@ public final class Protocol {
         else if(message instanceof GameplayProtocol.Energy m){out.writeByte(20);text(out,m.hash());out.writeLong(m.tick());out.writeLong(m.sequence());out.writeInt(m.trained());out.writeInt(m.current());out.writeInt(m.maximum());out.writeInt(m.regenerationPermille());}
         else if(message instanceof SkillProtocol.Request m){out.writeByte(21);out.writeLong(m.sequence());out.writeByte(m.slot());out.writeInt(m.targetId());out.writeLong(m.generation());out.writeFloat(m.x());out.writeFloat(m.y());}
         else if(message instanceof SkillProtocol.State m){out.writeByte(22);SkillProtocol.writeState(out,m);}
+        else if(message instanceof PresentationProtocol.Proof||message instanceof PresentationProtocol.Part
+                ||message instanceof PresentationProtocol.Ack||message instanceof PresentationProtocol.Refusal)PresentationProtocol.write(out,message);
         else throw new IOException("Mensagem desconhecida");
         byte[] bytes=buffer.toByteArray();if(bytes.length>MAX_FRAME)throw new IOException("Frame excessivo");var target=new DataOutputStream(stream);target.writeInt(bytes.length);target.write(bytes);target.flush();
     }
@@ -123,6 +132,7 @@ public final class Protocol {
                 case 20->new GameplayProtocol.Energy(text(in),in.readLong(),in.readLong(),in.readInt(),in.readInt(),in.readInt(),in.readInt());
                 case 21->new SkillProtocol.Request(in.readLong(),in.readUnsignedByte(),in.readInt(),in.readLong(),in.readFloat(),in.readFloat());
                 case 22->SkillProtocol.readState(in);
+                case 23,24,25,26->PresentationProtocol.read(in,bytes[1]&255);
                 default->throw new IOException("Tipo desconhecido");};
             if(in.available()!=0)throw new IOException("Dados excedentes");return message;
         }catch(IllegalArgumentException error){throw new IOException("Mensagem malformada",error);}

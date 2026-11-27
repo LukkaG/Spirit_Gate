@@ -1,0 +1,12 @@
+{
+  "serverIp": "",
+  "connectorIp": "",
+  "route": "",
+  "port": 54557,
+  "interface": "",
+  "identities": [],
+  "serverSha256": "",
+  "serverJar": "",
+  "tokenFile": "",
+  "runtimeDir": ""
+}

@@ -1,0 +1,336 @@
+{
+  "schema": "spiritgate.fresh_spirit1_base.v1",
+  "date": "2026-11-19",
+  "model": "Masculina",
+  "source": "../Sources/Native/Masculina.png",
+  "cell": [
+    64,
+    64
+  ],
+  "head_guide": [
+    23,
+    23
+  ],
+  "direction_order": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "sheet": "idle_64x512.png",
+  "sheet_size": [
+    64,
+    512
+  ],
+  "grid": "idle_256x128.png",
+  "palette": [
+    "#ebd9c4",
+    "#f0bd9d",
+    "#f1bb9a",
+    "#efbb9a",
+    "#f1ba99",
+    "#efba99",
+    "#f0b998",
+    "#f0b895",
+    "#ecb897",
+    "#edb594",
+    "#ebb594",
+    "#eab494",
+    "#eab392",
+    "#eab191",
+    "#e9b292",
+    "#e2b091",
+    "#e0a88a",
+    "#d99f82",
+    "#ca9b81",
+    "#c89177",
+    "#c08970",
+    "#b47d67",
+    "#a27b67",
+    "#9d6d5b",
+    "#916353",
+    "#845749",
+    "#714f44",
+    "#66443a",
+    "#5a3b33",
+    "#4e352f",
+    "#472e28",
+    "#39231f"
+  ],
+  "static_idle": true,
+  "animation_generated": false,
+  "new_native_generation": true,
+  "earlier_bald_body_reused": false,
+  "old_head_composited": false,
+  "native_Aseprite_RGBA_exact": true,
+  "views": [
+    {
+      "direction": "N",
+      "rect": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        0,
+        0,
+        444,
+        444
+      ],
+      "integer_registration_px": [
+        2,
+        3
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 61,
+      "bbox": [
+        21,
+        14,
+        47,
+        62
+      ],
+      "RGBA_sha256": "2e980ebc0d0cf8617a724ee355964a4b96048b1472872be63317e3883fbf4d29",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 2
+    },
+    {
+      "direction": "NE",
+      "rect": [
+        0,
+        64,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        444,
+        0,
+        887,
+        444
+      ],
+      "integer_registration_px": [
+        1,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        20,
+        15,
+        46,
+        63
+      ],
+      "RGBA_sha256": "7a7b70c1af24c2c73fba0fb0ad445cd8215ecd4081780899c6c1c1019fc34a6e",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    },
+    {
+      "direction": "E",
+      "rect": [
+        0,
+        128,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        887,
+        0,
+        1330,
+        444
+      ],
+      "integer_registration_px": [
+        0,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        22,
+        15,
+        42,
+        63
+      ],
+      "RGBA_sha256": "8d86568caf3e8e4013f93cc703ff9fbbde2e7eb2f2f22f3d18425f688f76ce8f",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    },
+    {
+      "direction": "SE",
+      "rect": [
+        0,
+        192,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        1330,
+        0,
+        1774,
+        444
+      ],
+      "integer_registration_px": [
+        1,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        20,
+        15,
+        46,
+        63
+      ],
+      "RGBA_sha256": "a4578eae9b67a817768cf0b082f790d353dd53d0763bccf6adab3cf8f4366af9",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    },
+    {
+      "direction": "S",
+      "rect": [
+        0,
+        256,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        0,
+        444,
+        444,
+        887
+      ],
+      "integer_registration_px": [
+        2,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        21,
+        15,
+        47,
+        63
+      ],
+      "RGBA_sha256": "4b00918919d24cbfdea824acd9947ad970a1c998e8119dfd5c70957146f76f5f",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    },
+    {
+      "direction": "SW",
+      "rect": [
+        0,
+        320,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        444,
+        444,
+        887,
+        887
+      ],
+      "integer_registration_px": [
+        1,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        20,
+        15,
+        44,
+        63
+      ],
+      "RGBA_sha256": "b9e4767536ea8cc32c2985d2b15688792414161bab3d173eedd28c4d90562650",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    },
+    {
+      "direction": "W",
+      "rect": [
+        0,
+        384,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        887,
+        444,
+        1330,
+        887
+      ],
+      "integer_registration_px": [
+        2,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        23,
+        15,
+        44,
+        63
+      ],
+      "RGBA_sha256": "495ca0cd3b30032d6654706056aa2d608ebede1894ddefde4ae71ede560e2105",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    },
+    {
+      "direction": "NW",
+      "rect": [
+        0,
+        448,
+        64,
+        64
+      ],
+      "source_native_rect": [
+        1330,
+        444,
+        1774,
+        887
+      ],
+      "integer_registration_px": [
+        1,
+        4
+      ],
+      "pivot_px": [
+        32,
+        32
+      ],
+      "ground_y": 62,
+      "bbox": [
+        20,
+        15,
+        46,
+        63
+      ],
+      "RGBA_sha256": "a2ee2188c2b445a1db353083891e4e9d6926fad2013188c81bb76031337b5b31",
+      "head_source": "Entirely the new generated character; no old head overlay",
+      "minimum_margin_px": 1
+    }
+  ]
+}

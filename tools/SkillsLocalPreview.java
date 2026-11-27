@@ -103,9 +103,9 @@ public final class SkillsLocalPreview {
         Kit active;
         LivePreview(Path root,boolean withHelper)throws Exception {
             this.withHelper=withHelper;
-            catalog=CosmeticCatalog.load(root.resolve("assets/dev/generated/corujao-iv-v1"));
+            catalog=CosmeticCatalog.session(root,true);
             sprites=RpgPlayerSprites.load(root.resolve("assets/dev/player-base"),250,.5);
-            presentation=new RpgNetworkClientLauncher.Presentation(new NetworkPlayerVisuals(root.resolve("assets/dev/reaper"),sprites),catalog.onLogicalCanvas(64,64,32,60,.4));
+            presentation=new RpgNetworkClientLauncher.Presentation(NetworkPlayerVisuals.forSession(root,sprites),catalog.onLogicalCanvas(64,64,32,60,.4));
         }
         /** Instala controles exclusivos da ferramenta, fora da HUD do jogo normal. */
         private void controls(Kit kit){
