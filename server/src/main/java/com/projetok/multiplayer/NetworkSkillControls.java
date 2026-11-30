@@ -33,6 +33,7 @@ final class NetworkSkillControls {
     private boolean aimClamped;
     private int inspectedSlot;
     private final String[] availabilityLabels=new String[5];
+    private final boolean slotPreview = SpiritWindowStyle.previewEnabled();
     private String targetHint="",inputHint="TAB no mundo: alvos · SHIFT+TAB: navegar na HUD · ENTER: usar controle";
 
     /** Prepara os cinco slots sem criar outro sistema de janelas. */
@@ -43,6 +44,7 @@ final class NetworkSkillControls {
             final int slot=index+1;
             buttons[index]=new GameHudStyle.Button("hudDomainSkill"+slot,"Técnica "+slot,GameHudStyle.Glyph.SKILLS,()->activate(slot));
             buttons[index].setEnabled(false);buttons[index].visual(false,keys[index],0);
+            if (slotPreview) buttons[index].setVisible(false);
             buttons[index].addMouseListener(new java.awt.event.MouseAdapter(){@Override public void mouseEntered(java.awt.event.MouseEvent e){inspectedSlot=slot;}});
             buttons[index].addFocusListener(new java.awt.event.FocusAdapter(){@Override public void focusGained(java.awt.event.FocusEvent e){inspectedSlot=slot;}});
             descriptions[index]=new JLabel("<html>"+keys[index]+" · Técnica "+slot+" — escolha um domínio</html>");
@@ -96,6 +98,12 @@ final class NetworkSkillControls {
     /** Atualiza recargas e destinatários exclusivamente de snapshots recebidos. */
     void refresh(GameplayProtocol.Sheet sheet,float energy,boolean alive) {
         var state=client.skills();
+        if (slotPreview) {
+            int assigned = sheet == null ? 0 : RpgSkillCatalog.forDomain(sheet.progress().domain()).size();
+            for (int index = 0; index < buttons.length; index++) {
+                buttons[index].setVisible(index < assigned);
+            }
+        }
         if(sheet==null||state==null||!client.connected()||!alive){cancel();submission.clear();notice.setText(!client.connected()?"Desconectado: preparação cancelada; resultado anterior indisponível.":!alive?"Personagem derrotado: conjuração indisponível.":"Aguardando sincronização das habilidades.");targetHint="Alvo indisponível neste contexto.";for(var button:buttons){button.setEnabled(false);button.visual(false,"—",0);}for(var button:detailButtons)button.setEnabled(false);activeState.setText("");return;}
         String nextContext=state.hash()+":"+client.region()+":"+sheet.progress().domain();
         if(!nextContext.equals(context)){cancel();submission.clear();context=nextContext;notice.setText("Prévia local: envio não garante aceite. O servidor valida alcance, obstáculos e estado.");}
@@ -127,7 +135,7 @@ final class NetworkSkillControls {
             button.getAccessibleContext().setAccessibleName(definition.name()+". "+definition.description()+" "+availability);
             boolean awaiting=submission.waitingSlot()==index+1;
             String badge=sentryActive?"CANCELAR":locked?"NV15":low?"EN":targetMissing?"ALVO":cooldown>0?seconds(cooldown):checkpoint?"COMBO":awaiting?"ENVIO":hint.warning()?hint.badge():keys[index];
-            button.visual(sentryActive||pending!=null&&pending.slot()==index+1,sentryActive?"CANCELAR":badge,cooldown/(float)definition.cooldownTicks());
+            button.visual(sentryActive||pending!=null&&pending.slot()==index+1,slotPreview&&sentryActive?"CANC.":badge,cooldown/(float)definition.cooldownTicks());
             if(inspectedSlot==index+1)targetHint=keys[index]+" · "+definition.name()+": "+availability;
             if(presentation!=null){var clip=presentation.clip(definition.id());if(clip!=null)button.putClientProperty("spirit.skillIcon",clip.icon());}
             descriptions[index].setText("<html><b>"+keys[index]+" · "+definition.name()+"</b> — "+definition.energyCost()+" EN · "+seconds(definition.cooldownTicks())+"<br>"+definition.description()+"</html>");

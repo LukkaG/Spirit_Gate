@@ -1,0 +1,7 @@
+mode,worker_ms,edt_constructor_ms
+cold,0.010,58.832
+warm,163.461,0.792
+warm,123.236,0.596
+cold,0.005,53.934
+cold,0.006,57.790
+warm,123.407,0.587

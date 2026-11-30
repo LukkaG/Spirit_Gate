@@ -1,0 +1,9 @@
+﻿preload worker 14.268 ms
+launcher EDT 1017.785 ms
+HUD-F2 samples=14 paintP50=59.148 paintP95=203.393 cadenceFPS=10.77
+move delta=136.16647
+movimento samples=26 paintP50=59.148 paintP95=126.927 cadenceFPS=11.26
+target=1000101
+combat new=[HIT]
+combate samples=38 paintP50=56.264 paintP95=126.927 cadenceFPS=11.40
+reopen=10

@@ -7,9 +7,27 @@ import javax.swing.*;
 /** Acabamento Java2D da HUD, com a paleta e o emblema geométrico da entrada aprovada. */
 final class GameHudStyle {
     static final Color NAVY=com.projetok.prototype.rpg.SpiritTheme.BACKGROUND,TEXT=new Color(227,248,255),MUTED=new Color(153,189,205),CYAN=com.projetok.prototype.rpg.SpiritTheme.ACCENT;
-    enum Glyph { SWORD, ADVANCE, SHIELD, POTION, PROFILE, BAG, BOOK, MENU, SETTINGS, CRYSTAL, RELIC, ARMOR, SKILLS, SORT, COLLECT }
+    enum Glyph { SWORD, ADVANCE, SHIELD, POTION, PROFILE, BAG, BOOK, MENU, SETTINGS, CRYSTAL, RELIC, ARMOR, SKILLS, SORT, COLLECT, MAP }
     static Icon icon(Glyph glyph,int size){return new Icon(){public int getIconWidth(){return size;}public int getIconHeight(){return size;}public void paintIcon(Component c,Graphics original,int x,int y){var g=graphics(original);try{g.setColor(c.isEnabled()?CYAN:MUTED);glyph(g,glyph,x,y,size);}finally{g.dispose();}}};}
     static Glyph itemGlyph(com.projetok.rpg.ItemCatalog.Item item){return switch(item.category()){case EQUIPMENT->item.slot().equals("weapon")?Glyph.SWORD:Glyph.ARMOR;case CONSUMABLE->Glyph.POTION;case MATERIAL->Glyph.CRYSTAL;case QUEST->Glyph.RELIC;};}
+    /** Usa os nomes estáveis dos controles, inclusive os equivalentes no painel de habilidades. */
+    private static java.awt.image.BufferedImage buttonArt(String name){
+        var asset=switch(name){
+            case "hudProfile" -> UiArtAssets.Asset.CHARACTER;
+            case "hudInventory" -> UiArtAssets.Asset.INVENTORY;
+            case "hudSkills" -> UiArtAssets.Asset.SKILLS;
+            case "hudJournal" -> UiArtAssets.Asset.QUESTS;
+            case "hudMapToggle" -> UiArtAssets.Asset.MAP;
+            case "hudSettings" -> UiArtAssets.Asset.SETTINGS;
+            case "hudMenu" -> UiArtAssets.Asset.MENU;
+            case "hudSkill0", "skillInfo0" -> UiArtAssets.Asset.RACIAL_ATTACK;
+            case "hudSkill1", "skillInfo1" -> UiArtAssets.Asset.SHUNPO_OFFENSE;
+            case "hudSkill2", "skillInfo2" -> UiArtAssets.Asset.SHUNPO_DEFENSE;
+            case "hudSkill3", "skillInfo3" -> UiArtAssets.Asset.POTION;
+            default -> null;
+        };
+        return asset==null?null:UiArtAssets.dockImage(asset);
+    }
     static JButton iconButton(String name,String label,Glyph glyph,Runnable action){var button=new JButton(icon(glyph,20));button.setName(name);button.setToolTipText(label);button.getAccessibleContext().setAccessibleName(label);button.addActionListener(e->action.run());button.putClientProperty("spirit.compact",Boolean.TRUE);skin(button);return button;}
     static Graphics2D graphics(Graphics original){var g=(Graphics2D)original.create();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);return g;}
     static void panel(Graphics2D g,int width,int height,int radius) {
@@ -43,18 +61,29 @@ final class GameHudStyle {
                 case SKILLS->{g.drawPolygon(new int[]{17,7,14,11,26,19,23},new int[]{1,17,17,31,12,12,1},7);}
                 case SORT->{g.drawLine(5,6,5,27);g.drawLine(1,22,5,27);g.drawLine(9,22,5,27);g.drawLine(13,7,29,7);g.drawLine(13,15,25,15);g.drawLine(13,23,21,23);}
                 case COLLECT->{g.drawRoundRect(4,18,24,11,3,3);g.drawLine(16,2,16,21);g.drawLine(10,14,16,21);g.drawLine(22,14,16,21);}
+                case MAP->{g.drawPolygon(new int[]{3,11,21,29,29,21,11,3},new int[]{7,4,8,5,25,28,24,27},8);g.drawLine(11,4,11,24);g.drawLine(21,8,21,28);}
             }
         } finally {g.dispose();}
     }
     static final class Button extends JButton {
         private final Glyph glyph;private String badge="";private boolean selected;private float remaining;
+        private final java.awt.image.BufferedImage art;
+        private String quantity="";
+        private static final Font BADGE_FONT=new Font("SansSerif",Font.BOLD,8);
+        private static final Color QUANTITY_BACKGROUND=new Color(4,17,29,230);
         Button(String name,String tooltip,Glyph glyph,Runnable action) {
             this.glyph=glyph;setName(name);setToolTipText(tooltip);getAccessibleContext().setAccessibleName(tooltip);
+            art=buttonArt(name);
             setRolloverEnabled(true);
             setOpaque(false);setContentAreaFilled(false);setBorderPainted(false);setFocusPainted(false);setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setPreferredSize(new Dimension(36,36));addActionListener(e->action.run());
         }
         void visual(boolean selected,String badge,float remaining){this.selected=selected;this.badge=badge;this.remaining=Math.max(0,Math.min(1,remaining));repaint();}
+        /** Mantém a quantidade separada do atalho e da recarga. */
+        void quantity(int count){
+            String next=count>99?"99+":count>0?Integer.toString(count):"";
+            if(!quantity.equals(next)){quantity=next;repaint();}
+        }
         @Override protected void paintComponent(Graphics original){var g=graphics(original);try{
             int w=getWidth(),h=getHeight();boolean hover=getModel().isRollover()||hasFocus(),pressed=getModel().isPressed();boolean selected=this.selected||Boolean.TRUE.equals(getClientProperty("spirit.active"));
             if(hover||pressed){g.setColor(new Color(65,207,236,pressed?35:16));g.fillRoundRect(1,1,w-2,h-2,6,6);}
@@ -62,9 +91,22 @@ final class GameHudStyle {
             if(selected){g.setColor(CYAN);g.fillRoundRect(w/2-7,h-3,14,2,2,2);}
             boolean hasBadge=!badge.isEmpty();g.setColor(isEnabled()?(hover?CYAN:TEXT):new Color(99,129,147));int size=Math.min(24,Math.min(w-6,h-(hasBadge?13:6)));
             if(getClientProperty("spirit.skillIcon") instanceof Icon icon){var image=(Graphics2D)g.create();try{if(!isEnabled())image.setComposite(AlphaComposite.SrcOver.derive(.4f));image.translate((w-size)/2.0,hasBadge?2:(h-size)/2.0);image.scale(size/(double)icon.getIconWidth(),size/(double)icon.getIconHeight());icon.paintIcon(this,image,0,0);}finally{image.dispose();}}
-            else glyph(g,glyph,(w-size)/2,hasBadge?2:(h-size)/2,size);
+            else if(art!=null&&art.getWidth()<=w-4&&art.getHeight()<=h-(hasBadge?10:4)){
+                var composite=g.getComposite();
+                if(!isEnabled())g.setComposite(AlphaComposite.SrcOver.derive(.4f));
+                g.drawImage(art,(w-art.getWidth())/2,hasBadge?2:(h-art.getHeight())/2,null);
+                g.setComposite(composite);
+            }else glyph(g,glyph,(w-size)/2,hasBadge?2:(h-size)/2,size);
             if(remaining>0){g.setColor(CYAN);g.setStroke(new BasicStroke(2));g.drawArc(2,1,w-5,h-10,90,-Math.round(360*remaining));}
-            g.setFont(new Font("SansSerif",Font.BOLD,8));g.setColor(isEnabled()?CYAN:MUTED);int tw=g.getFontMetrics().stringWidth(badge);g.drawString(badge,(w-tw)/2,h-5);
+            g.setFont(BADGE_FONT);g.setColor(isEnabled()?CYAN:MUTED);int tw=g.getFontMetrics().stringWidth(badge);g.drawString(badge,(w-tw)/2,h-5);
+            if(!quantity.isEmpty()){
+                int countWidth=g.getFontMetrics().stringWidth(quantity);
+                int x=w-countWidth-3;
+                g.setColor(QUANTITY_BACKGROUND);
+                g.fillRect(x-1,1,countWidth+2,9);
+                g.setColor(TEXT);
+                g.drawString(quantity,x,8);
+            }
         }finally{g.dispose();}}
     }
     /** Os conteúdos existentes são preservados e apenas transferidos para acesso pela HUD. */
@@ -81,9 +123,9 @@ final class GameHudStyle {
         if(component instanceof JPanel panel)panel.setOpaque(false);
         if(component instanceof JLabel label)label.setOpaque(false);
         if(component instanceof javax.swing.text.JTextComponent text){text.setBackground(new Color(9,27,43));text.setCaretColor(CYAN);if(!text.isEditable())text.setOpaque(false);}
-        if(component instanceof JButton button&&!(button instanceof Button)){
+        if(component instanceof AbstractButton button&&(button instanceof JButton||button instanceof JToggleButton&&!(button instanceof JCheckBox))&&!(button instanceof Button)){
             button.setUI(new javax.swing.plaf.basic.BasicButtonUI(){@Override protected void paintText(Graphics g,JComponent c,Rectangle rect,String text){if(button.isEnabled())super.paintText(g,c,rect,text);else{g.setColor(MUTED);g.drawString(text,rect.x,rect.y+g.getFontMetrics().getAscent());}}@Override public void paint(Graphics original,JComponent c){var g=graphics(original);try{
-                boolean active=button.getModel().isRollover()||button.hasFocus()||Boolean.TRUE.equals(button.getClientProperty("spirit.active"));g.setColor(new Color(12,39,58,235));g.fillRoundRect(0,0,c.getWidth()-1,c.getHeight()-1,8,8);
+                boolean active=button.isSelected()||button.getModel().isRollover()||button.hasFocus()||Boolean.TRUE.equals(button.getClientProperty("spirit.active"));g.setColor(new Color(12,39,58,235));g.fillRoundRect(0,0,c.getWidth()-1,c.getHeight()-1,8,8);
                 if(active){g.setColor(new Color(91,212,239,35));g.fillRoundRect(0,0,c.getWidth()-1,c.getHeight()-1,8,8);}
                 if(button.getModel().isPressed()){g.setColor(new Color(91,212,239,65));g.fillRoundRect(0,0,c.getWidth()-1,c.getHeight()-1,8,8);}
                 g.setColor(active?CYAN:new Color(49,110,139));g.drawRoundRect(0,0,c.getWidth()-1,c.getHeight()-1,8,8);

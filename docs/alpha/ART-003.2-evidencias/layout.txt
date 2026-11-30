@@ -1,0 +1,9 @@
+﻿preload worker 37.906 ms
+launcher EDT 982.319 ms
+desktop=java.awt.Dimension[width=1280,height=720] dpi=144 transform=AffineTransform[[1.5, 0.0, 0.0], [0.0, 1.5, 0.0]] outer=java.awt.Dimension[width=1200,height=737] inner=java.awt.Dimension[width=1186,height=700]
+layout OK 640x480
+layout OK 1280x720
+layout OK 1366x768
+layout OK 1600x900
+layout OK 1920x1080
+layout OK 2560x1440

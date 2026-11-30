@@ -1,0 +1,10 @@
+preload worker 49.502 ms
+launcher EDT 1150.845 ms
+focusWorld=true activeFrame=true
+HUD-F2 samples=0 paintP50=NaN paintP95=NaN cadenceFPS=NaN
+move delta=150.49979
+movimento samples=0 paintP50=NaN paintP95=NaN cadenceFPS=NaN
+target=1000101
+combat new=[HIT]
+combate samples=0 paintP50=NaN paintP95=NaN cadenceFPS=NaN
+reopen=10

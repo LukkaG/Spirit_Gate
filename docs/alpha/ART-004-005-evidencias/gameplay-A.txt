@@ -1,0 +1,12 @@
+preload worker 107.852 ms
+launcher EDT 12525.144 ms
+java.exe : Exception in thread "main" java.util.concurrent.TimeoutException: Snapshot esperado ausente: Conexao 
+encerrada
+No linha:17 caractere:3
++   & java @f -cp $cp com.projetok.multiplayer.ArtGameplay $evidence 7  ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Exception in th...nexao encerrada:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+	at com.projetok.multiplayer.LocalClient.await(LocalClient.java:262)
+	at com.projetok.multiplayer.ArtGameplay.main(ArtGameplay.java:47)

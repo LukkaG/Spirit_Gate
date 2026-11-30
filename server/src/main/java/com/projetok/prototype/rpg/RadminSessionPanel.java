@@ -228,9 +228,12 @@ public final class RadminSessionPanel extends JPanel {
             if (!RadminAccess.address(destination)) throw new IllegalArgumentException("Destino exige IPv4 Radmin 26.x.x.x");
             int number = own ? server.port() : port(port.getText());
             status.setText("Conectando com o personagem selecionado...");
-            work(() -> new Connection(LocalClient.skillGame(destination, number, choice, false, true, local,
-                    com.projetok.studio.AssetCatalog.scan(project, null)), resources,
-                    destination.getHostAddress() + ":" + number), this::enterGame);
+            work(() -> {
+                RpgNetworkClientLauncher.prepareWindowArt();
+                return new Connection(LocalClient.skillGame(destination, number, choice, false, true, local,
+                        com.projetok.studio.AssetCatalog.scan(project, null)), resources,
+                        destination.getHostAddress() + ":" + number);
+            }, this::enterGame);
         } catch (Exception error) { status.setText(error.getMessage()); }
     }
     private void enterGame(Connection connection) {

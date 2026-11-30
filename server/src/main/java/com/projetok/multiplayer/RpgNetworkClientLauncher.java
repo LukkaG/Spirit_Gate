@@ -34,7 +34,16 @@ public final class RpgNetworkClientLauncher {
     }
     /** Prepara recursos e TCP fora da EDT; compartilhado pelo startup e pelo teste headless. */
     static Object[] prepareConnection(String[] launchArgs,Options options,PrivateClientEndpoint privateEndpoint,Path root)throws Exception {
+        prepareWindowArt();
         var sprites=RpgPlayerSprites.loadOptional(root.resolve("assets/dev/player-base"),250,.5);var catalog=privateEndpoint!=null?privateCatalog(root,privateEndpoint):options.cosmetics()?CosmeticCatalog.session(root,true):null;if(catalog!=null)catalog.validate(options.selection());var preparedVisuals=NetworkPlayerVisuals.forSession(root,sprites);var preparedCatalog=catalog==null?null:catalog.onLogicalCanvas(64,64,32,60,NetworkPlayerVisuals.LEGACY_SCALE);var client=privateEndpoint!=null?privateEndpoint.connect(com.projetok.studio.AssetCatalog.scan(root,null)):java.util.Arrays.asList(launchArgs).contains("--revisions")?LocalClient.revision(InetAddress.getByName(options.connection()[0]),Integer.parseInt(options.connection()[1]),options.connection()[2],options.lan(),options.radmin(),null,com.projetok.studio.AssetCatalog.scan(root,null)):options.radmin()?LocalClient.radmin(InetAddress.getByName(options.connection()[0]),Integer.parseInt(options.connection()[1]),options.connection()[2],options.combat(),options.cosmetics()):options.combat()?LocalClient.combat(InetAddress.getByName(options.connection()[0]),Integer.parseInt(options.connection()[1]),options.connection()[2],options.lan()):options.cosmetics()?LocalClient.cosmetics(InetAddress.getByName(options.connection()[0]),Integer.parseInt(options.connection()[1]),options.connection()[2],options.lan()):options.lan()?LocalClient.lan(InetAddress.getByName(options.connection()[0]),Integer.parseInt(options.connection()[1]),options.connection()[2]):new LocalClient(InetAddress.getByName(options.connection()[0]),Integer.parseInt(options.connection()[1]),options.connection()[2]);return new Object[]{client,sprites,catalog,new Presentation(preparedVisuals,preparedCatalog)};
+    }
+    /** Antecipa a decodificação opcional no worker que prepara a partida. */
+    public static void prepareWindowArt() {
+        if ((SpiritWindowStyle.previewEnabled() || Boolean.getBoolean("spiritgate.ui.questPreview"))
+            && !Boolean.getBoolean("spiritgate.ui.art.disabled")) {
+            UiArtAssets.Asset.WINDOW_FRAME.image();
+            UiArtAssets.dockImage(UiArtAssets.Asset.DOCK_FRAME);
+        }
     }
     /** Mantém o fallback visual existente somente quando a seleção não exige acessórios ausentes. */
     static CosmeticCatalog privateCatalog(Path root,PrivateClientEndpoint endpoint)throws java.io.IOException {
@@ -161,6 +170,8 @@ public final class RpgNetworkClientLauncher {
         }
         var inventoryPanel=client.supportsGameplay()?new NetworkInventoryPanel(client):null;
         var characterPanel=client.supportsGameplay()?new NetworkCharacterPanel(client,progressLabel):null;
+        boolean uiPreview=SpiritWindowStyle.previewEnabled();
+        if(characterPanel!=null&&uiPreview)characterPanel.useWindowPreview(new NetworkPortrait(client,visuals,displayCatalog));
         var inventoryButton=new JButton("Inventario (I)");if(inventoryPanel!=null)controls.add(inventoryButton);
         boolean compatibleCosmetics=client.characterSelection()==null||visuals.supportsAccessories(client.characterSelection().race());
         if(catalog!=null&&client.supportsCosmetics()&&compatibleCosmetics){catalog.validate(initial);var hair=new JComboBox<String>();var clothing=new JComboBox<String>();hair.addItem("none");clothing.addItem("none");catalog.all("hair").stream().filter(d->d.id().startsWith("rea_")==visuals.approved()).forEach(d->hair.addItem(d.id()));catalog.all("clothing").stream().filter(d->d.id().startsWith("rea_")==visuals.approved()).forEach(d->clothing.addItem(d.id()));hair.setSelectedItem(initial.hair());clothing.setSelectedItem(initial.clothing());client.appearance(initial.hair(),initial.clothing());controls.add(new JLabel("TEMPORÁRIO — cabelo/roupa"));controls.add(hair);controls.add(clothing);java.awt.event.ActionListener update=e->client.appearance((String)hair.getSelectedItem(),(String)clothing.getSelectedItem());hair.addActionListener(update);clothing.addActionListener(update);frame.add(controls,BorderLayout.NORTH);}
@@ -206,6 +217,7 @@ public final class RpgNetworkClientLauncher {
             Runnable openMenu=()->{if(skillControls[0]!=null&&skillControls[0].cancel())return;if(gamePanels[0].anyOpen())gamePanels[0].escape();else windows[3].showPanel();};
             Runnable settings=()->windows[4].toggle();
             gameHud[0]=new NetworkGameHud(panel,combatHud,hotbar,openProfile,inventory,openJournal,openMenu,settings);
+            if(uiPreview)gameHud[0].portrait(new NetworkPortrait(client,visuals,displayCatalog));
             gameHud[0].skills(()->windows[5].toggle());inventoryPanel.equipment(openProfile);
             frame.setContentPane(gameHud[0]);frame.setMinimumSize(new Dimension(640,480));frame.getRootPane().putClientProperty("networkGameHud",gameHud[0]);
             gameHud[0].targeting(()->client.selectTarget(0));
@@ -218,7 +230,7 @@ public final class RpgNetworkClientLauncher {
             windows[0].dismissOverlay(inventoryPanel::dismissItem);
             windows[1]=gamePanels[0].register("profile","Personagem",characterPanel,600,620,false);
             windows[1].onOpen(()->{client.requestAttributes();client.requestEnergy();});
-            windows[2]=gamePanels[0].register("journal","Missões",questPanel,470,560,false);
+            windows[2]=gamePanels[0].register("journal","Missões",questPanel,uiPreview?640:470,560,false);
             windows[3]=gamePanels[0].register("menu","Menu da partida",menuContents,760,260,false);
             windows[5]=gamePanels[0].register("skills","Habilidades",details,590,540,false);
             inventoryButton.addActionListener(e->inventory.run());
@@ -266,6 +278,7 @@ public final class RpgNetworkClientLauncher {
             hud.add(client.supportsCombat()?"SPACE: ataque | SHIFT/Q: Shunpo":"Combate exige --combat");hud.add("WASD/setas: mover | P: portal | R: respawn");hud.add("F: NPC | E/C: aceitar/concluir");
             if(debug[0]){var d=client.diagnostics();hud.add(String.format(Locale.ROOT,"RTT med/p95: %.1f / %.1f ms",d.rtt.percentileMillis(.5),d.rtt.percentileMillis(.95)));double gap=d.snapshotIntervals.percentileMillis(.5);hud.add(String.format(Locale.ROOT,"Snapshot: %.1f Hz | age %.1f ms",1000/gap,d.snapshotAgeMillis(System.nanoTime())));hud.add(String.format(Locale.ROOT,"Buffer: %.1f ms | stale: %d",timeline[0].bufferMillis(),d.staleSnapshots+timeline[0].dropped));hud.add(String.format(Locale.ROOT,"Render: %.1f FPS | paint %.2f ms",1000/d.paintIntervals.percentileMillis(.5),d.paints.percentileMillis(.95)));hud.add("Queue: "+d.outboundQueue+" | resets: "+timeline[0].corrections);hud.add("Tick/ACK: indisponiveis no protocolo");}if(!debug[0])hud.add("Progresso sintetico, sem save pessoal | F2 debug");panel.setCustomHud(hud);
             if(gameHud[0]!=null){var selected=client.characterSelection();String identity=selected==null?"Spirit Gate":selected.name();String status=!client.connected()?"Desconectado - reconecte pelo menu":client.revisions()!=null&&client.revisions().blocked()?"Sincronizando o mundo":client.region().equals("forest")?"Bosque e clareira leste":"Vila e mercado";
+                if(uiPreview)gameHud[0].progress(client.connected()?client.playerSheet():null,identity,selected==null?"":selected.race());
                 gameHud[0].refresh(client.connected()?client.snapshot():null,client.id(),client.region(),scene[0],identity,status,hud,debug[0]);gameHud[0].target(client.connected()?client.snapshot():null,client.id(),client.selectedTarget(),client.playerSheet()==null?60:client.playerSheet().abilities().basicRange());
                 if(skillControls[0]!=null){gameHud[0].skillFeedback(skillControls[0].feedbackText(),skillControls[0].inputHint());gameHud[0].skillTargetHint(skillControls[0].targetHint());}}
             panel.repaint();

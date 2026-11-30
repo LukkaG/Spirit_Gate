@@ -87,6 +87,27 @@ class ScaleTcpTest {
             }
         }
     }
+    @Test void contextOfferCanWaitSeveralOwnerTicksForAccept()throws Exception {
+        var revision=travelContent();
+        try(var server=ScaleTcpServer.experimentalLoopback(0,revision)){
+            server.start();
+            try(var first=client(server,"Primeiro","reaper",new Applied());
+                var second=client(server,"Segundo","human",new Applied())){
+                first.beforeContextAccept(()->{
+                    long cycle=server.metrics().count("owner");
+                    pumpUntil(second,null,()->server.metrics().count("owner")>=cycle+6,1000);
+                    assertEquals(2,server.players());
+                    assertEquals(1L,server.metrics().snapshot().get("liveObservations"));
+                    assertNull(server.failure());
+                });
+                first.request(53,1L,4,portal(revision,"forest"));
+                pumpUntil(first,second,()->first.contract().identity().generation()==2&&first.resumed(),5000);
+                assertEquals("village",first.region());
+                assertEquals("forest",second.region());
+            }
+        }
+    }
+
     @Test void invalidBridgeGenerationAndPartialFrameTimeoutCannotStopHealthyPeer()throws Exception {
         try(var server=ScaleTcpServer.experimentalLoopback(0,WorldContent.baseline())){server.start();var alive=new Applied();
             try(var first=client(server,"Invalido","reaper",new Applied());var second=client(server,"Saudavel","human",alive)){
@@ -131,14 +152,99 @@ class ScaleTcpTest {
     @Test @Timeout(55) void deathAndRespawnRemainAuthoritativeAndOpenFreshObservation()throws Exception {
         try(var server=ScaleTcpServer.experimentalLoopback(0,deathContent())){server.start();var one=new Applied();var two=new Applied();
             try(var first=client(server,"Primeiro","human",one);var second=client(server,"Segundo","human",two)){
+                var home=first.state().actors().stream().filter(a->a.kind()==0&&a.id()==first.destination().participant()).findFirst().orElseThrow();
                 pumpUntil(first,second,()->first.state().actors().stream().anyMatch(a->a.id()==first.destination().participant()&&a.hp()==0),45000);
                 assertEquals(2,server.players());var identity=first.destination();long generation=first.contract().identity().generation();
-                pumpUntil(first,second,()->first.state().actors().stream().filter(a->a.kind()==1&&a.hp()>0).allMatch(a->Math.hypot(a.x()-140,a.y()-300)>31.1),5000);
+                pumpUntil(first,second,()->first.state().actors().stream().filter(a->a.kind()==1&&a.hp()>0).allMatch(a->Math.hypot(a.x()-home.x(),a.y()-home.y())>50),5000);
                 first.request(53,1L,0,"self");pumpUntil(first,second,()->first.contract().identity().generation()==generation+1&&first.resumed(),5000);
                 assertEquals(identity,first.destination());assertTrue(first.state().actors().stream().anyMatch(a->a.id()==identity.participant()&&a.hp()>0));assertNull(server.failure());
             }
         }
     }
+    /** RECOVER reoferta o mesmo destino com recibos independentes para fato e terminal. */
+    @Test void recoveryCountsReoffersWithoutCreatingNewDestinations()throws Exception {
+        try(var server=ScaleTcpServer.experimentalLoopback(0,travelContent())){
+            server.start();var applied=new Applied();
+            try(var client=client(server,"Reoferta","reaper",applied)){
+                assertEquals(0L,server.metrics().snapshot().get("eventsProduced"));
+                client.receipts(false,false);
+                client.request(45,1L,4,"thunder");
+                client.request(46,2L,5,0,0L,0f,0f);
+                pumpUntil(client,null,()->!applied.events.isEmpty(),3000);
+                long firstFrontier=ScalePageCodec.through(applied.events.get(applied.events.size()-1));
+                sendReceipt(client,41,0L);
+                pumpUntil(client,null,()->(long)server.metrics().snapshot().get("eventDestinationsReoffered")>0,3000);
+                assertEquals((long)applied.events.size(),server.metrics().snapshot().get("eventDestinationsOffered"));
+                sendReceipt(client,37,firstFrontier);
+                client.receipts(true,false);
+                pumpUntil(client,null,()->!applied.terminals.isEmpty()
+                        &&(long)server.metrics().snapshot().get("backlogGlobalSequences")==0,4000);
+                var terminal=applied.terminals.get(0);
+                long frontier=ScalePageCodec.through(applied.events.get(applied.events.size()-1));
+                sendReceipt(client,41,frontier);
+                pumpUntil(client,null,()->(long)server.metrics().snapshot().get("terminalDestinationsReoffered")==1,3000);
+                assertEquals(1L,server.metrics().snapshot().get("terminalDestinationsOffered"));
+                assertEquals(0L,server.metrics().snapshot().get("terminalReceipts"));
+                sendReceipt(client,40,terminal.participant(),terminal.generation(),terminal.execution(),terminal.version());
+                pumpUntil(client,null,()->(long)server.metrics().snapshot().get("terminalReceipts")==1,3000);
+                assertEquals(1,applied.terminals.size());
+                assertNull(server.failure());
+            }
+        }
+    }
+
+    private static void sendReceipt(ScaleTcpClient client,int opcode,Object...fields)throws IOException {
+        var contract=client.contract();
+        client.sendFrame(ScaleProtocol.encode(new ScaleProtocol.Control(opcode,contract.identity(),
+                client.destination(),List.of(fields)),contract));
+    }
+
+    /** Injeta a ocupa??o no owner durante DRAIN, antes da chamada real ao mundo. */
+    @Test void respawnRechecksSpawnOccupancyDuringDrain()throws Exception {
+        var decisions=new java.util.concurrent.atomic.AtomicInteger();
+        try(var server=ScaleTcpServer.experimentalLoopback(0,travelContent())){
+            server.beforeRespawn((world,id)->{
+                try{
+                    var sessions=(java.util.Map<?,?>)fixtureField(world,"sessions");
+                    var dead=sessions.get(id);
+                    var occupant=sessions.entrySet().stream().filter(entry->!entry.getKey().equals(id)).findFirst().orElseThrow().getValue();
+                    var actor=(com.projetok.rpg.RpgWorld)fixtureField(dead,"world");
+                    var proxy=(com.projetok.domain.entity.GameEntity)fixtureField(occupant,"proxy");
+                    var home=(com.projetok.domain.entity.Position)fixtureField(dead,"home");
+                    if(decisions.getAndIncrement()==0){
+                        actor.receiveDamage(10000);
+                        if(Math.hypot(proxy.getPosition().x()-home.x(),proxy.getPosition().y()-home.y())<=40)throw new IllegalStateException("Casa ocupada antes da injecao");
+                        proxy.setPosition(home);
+                    }
+                }catch(ReflectiveOperationException brokenFixture){throw new IllegalStateException(brokenFixture);}
+            });
+            server.start();
+            try(var first=client(server,"Primeiro","human",new Applied());var second=client(server,"Segundo","human",new Applied())){
+                var destination=first.destination();
+                var otherContext=second.contract().identity();
+                long generation=first.contract().identity().generation();
+                first.request(53,1L,0,"self");
+                pumpUntil(first,second,()->first.contract().identity().generation()==generation+1&&first.resumed(),5000);
+                assertEquals(0,first.state().actors().stream().filter(a->a.id()==destination.participant()&&a.kind()==0).findFirst().orElseThrow().hp());
+                first.request(53,2L,0,"self");
+                pumpUntil(first,second,()->first.contract().identity().generation()==generation+2&&first.resumed(),5000);
+                assertTrue(first.state().actors().stream().anyMatch(a->a.id()==destination.participant()&&a.kind()==0&&a.hp()>0));
+                assertEquals(2,decisions.get());
+                assertEquals(destination,first.destination());
+                assertEquals(otherContext,second.contract().identity());
+                assertEquals(2,server.players());
+                assertNull(server.failure());
+            }
+        }
+    }
+
+    /** A fixture controla dados privados sem adicionar mutadores ao mundo de produ??o. */
+    private static Object fixtureField(Object target,String name)throws ReflectiveOperationException {
+        var field=target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
+    }
+
     @Test void closeReleasesMonitorBeforeWaitingForAcceptedSocketPublication()throws Exception {
         var accepted=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);
         try(var server=ScaleTcpServer.experimentalLoopback(0,travelContent(),()->{accepted.countDown();try{if(!release.await(3,java.util.concurrent.TimeUnit.SECONDS))throw new IllegalStateException("Barreira não liberada");}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}})){

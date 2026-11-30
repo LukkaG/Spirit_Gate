@@ -1,0 +1,9 @@
+preload worker 74.733 ms
+launcher EDT 2202.626 ms
+desktop=java.awt.Dimension[width=1280,height=720] dpi=144 transform=AffineTransform[[1.5, 0.0, 0.0], [0.0, 1.5, 0.0]] outer=java.awt.Dimension[width=1200,height=737] inner=java.awt.Dimension[width=1186,height=700]
+resize,640,480,8816400
+resize,1280,720,8240300
+resize,1366,768,5214300
+resize,1600,900,9590600
+resize,1920,1080,3561600
+resize,2560,1440,3039300

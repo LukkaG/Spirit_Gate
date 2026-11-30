@@ -1,0 +1,82 @@
+launcher EDT 1816.740 ms
+C key=Tab id=401 focus=null modal=false ancestor=null worldMap=null action=true routed=false consumed=false active=-->-
+C key=Tab id=402 focus=null modal=false ancestor=null worldMap=null action=true routed=false consumed=false active=-->-
+SHIFT+TAB focus=hudSkill3
+before click hudMapToggle enabled=true tip=Minimapa � M
+after click hudMapToggle tip=Minimapa � M mapVisible=false
+before click hudSkill0 enabled=true tip=Ataque racial � Space � Pronto
+after click hudSkill0 tip=Ataque racial � Space � Recarga 0.3s mapVisible=false
+before click hudSkill1 enabled=false tip=Shunpo ofensivo � Shift � Requer n�vel 20
+after click hudSkill1 tip=Shunpo ofensivo � Shift � Requer n�vel 20 mapVisible=false
+C key=Escape id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=true consumed=true active=panel-inventory->-
+C key=Escape id=402 focus=close-inventory modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=0 Inventory closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@33908a41 worldMap=null action=true routed=true consumed=true active=panel-profile->-
+C key=Escape id=402 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=0 Profile closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@137ea339 worldMap=null action=true routed=true consumed=true active=panel-skills->-
+C key=Escape id=402 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=0 Skills closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@4f297d0b worldMap=null action=true routed=true consumed=true active=panel-settings->-
+C key=Escape id=402 focus=close-settings modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=0 Settings closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4c56e363 worldMap=null action=true routed=true consumed=true active=panel-journal->-
+C key=Escape id=402 focus=close-journal modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=0 Journal closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@3fe8ea64 worldMap=null action=true routed=true consumed=true active=panel-menu->-
+C key=Escape id=402 focus=close-menu modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=0 Menu closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=true consumed=true active=panel-inventory->-
+C key=Escape id=402 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=120 Inventory closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@33908a41 worldMap=null action=true routed=true consumed=true active=panel-profile->-
+C key=Escape id=402 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=120 Profile closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@137ea339 worldMap=null action=true routed=true consumed=true active=panel-skills->-
+C key=Escape id=402 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=120 Skills closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@4f297d0b worldMap=null action=true routed=true consumed=true active=panel-settings->-
+C key=Escape id=402 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=120 Settings closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4c56e363 worldMap=null action=true routed=true consumed=true active=panel-journal->-
+C key=Escape id=402 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=120 Journal closed=true restored=true activeFrame=true
+C key=Escape id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@3fe8ea64 worldMap=null action=true routed=true consumed=true active=panel-menu->-
+C key=Escape id=402 focus=hudMenu modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+C hold=120 Menu closed=true restored=true activeFrame=true
+C key=I id=401 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-inventory
+C key=I id=402 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=true consumed=false active=panel-inventory->panel-inventory
+C extended Inventory dragged=true modal=false internal_click=true
+C key=Tab id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=false consumed=false active=panel-inventory->panel-inventory
+C key=Tab id=402 focus=inventorySearch modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=false consumed=false active=panel-inventory->panel-inventory
+C extended Inventory TAB inside=true focus=inventorySearch
+C key=Enter id=401 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-inventory
+C key=Enter id=402 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=true consumed=false active=panel-inventory->panel-inventory
+C extended Profile dragged=true modal=false internal_click=false
+C key=Tab id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=false consumed=false active=panel-inventory->panel-inventory
+C key=Tab id=402 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@5ce4439b worldMap=null action=true routed=false consumed=false active=panel-inventory->panel-inventory
+C extended Profile TAB inside=true focus=inventorySearch
+C key=Enter id=401 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-skills
+C key=Enter id=402 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@137ea339 worldMap=null action=true routed=true consumed=false active=panel-skills->panel-skills
+C extended Skills dragged=true modal=false internal_click=true
+C key=Tab id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@137ea339 worldMap=null action=true routed=false consumed=false active=panel-skills->panel-skills
+C key=Tab id=402 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@137ea339 worldMap=null action=true routed=false consumed=false active=panel-skills->panel-skills
+C extended Skills TAB inside=true focus=skillInfo0
+C key=Enter id=401 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-settings
+C key=Enter id=402 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@4f297d0b worldMap=null action=true routed=true consumed=false active=panel-settings->panel-settings
+C extended Settings dragged=true modal=true internal_click=true
+C key=Tab id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@4f297d0b worldMap=null action=true routed=false consumed=false active=panel-settings->panel-settings
+C key=Tab id=402 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@4f297d0b worldMap=null action=true routed=false consumed=false active=panel-settings->panel-settings
+C extended Settings TAB inside=true focus=null
+C key=J id=401 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-journal
+C key=J id=402 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4c56e363 worldMap=null action=true routed=true consumed=false active=panel-journal->panel-journal
+C extended Journal dragged=true modal=false internal_click=false
+C key=Tab id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4c56e363 worldMap=null action=true routed=false consumed=false active=panel-journal->panel-journal
+C key=Tab id=402 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4c56e363 worldMap=null action=true routed=false consumed=false active=panel-journal->panel-journal
+C extended Journal TAB inside=true focus=questList
+C key=Escape id=401 focus=hudMenu modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-menu
+C key=Escape id=402 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@3fe8ea64 worldMap=null action=true routed=true consumed=false active=panel-menu->panel-menu
+C extended Menu dragged=true modal=false internal_click=false
+C key=Tab id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@3fe8ea64 worldMap=null action=true routed=false consumed=false active=panel-menu->panel-menu
+C key=Tab id=402 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@3fe8ea64 worldMap=null action=true routed=false consumed=false active=panel-menu->panel-menu
+C extended Menu TAB inside=true focus=cameraZoom

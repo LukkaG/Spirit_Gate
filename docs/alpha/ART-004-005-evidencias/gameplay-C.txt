@@ -1,0 +1,9 @@
+preload worker 193.583 ms
+launcher EDT 3677.209 ms
+HUD-F2 samples=0 paintP50=NaN paintP95=NaN cadenceFPS=NaN
+move delta=0.0
+movimento samples=0 paintP50=NaN paintP95=NaN cadenceFPS=NaN
+target=0
+combat new=[]
+combate samples=0 paintP50=NaN paintP95=NaN cadenceFPS=NaN
+reopen=10

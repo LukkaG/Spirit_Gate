@@ -1,0 +1,37 @@
+﻿launcher EDT 1318.791 ms
+antes key=Escape id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@41882800 worldMap=null action=true routed=true consumed=true active=panel-inventory->-
+antes hold=0 Inventory closed=true restored=false activeFrame=true
+antes key=Escape id=402 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes key=Escape id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@2781309d worldMap=null action=true routed=true consumed=true active=panel-profile->-
+antes key=Escape id=402 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=0 Profile closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@3e5b3083 worldMap=null action=true routed=true consumed=true active=panel-skills->-
+antes key=Escape id=402 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=0 Skills closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@6e66675d worldMap=null action=true routed=true consumed=true active=panel-settings->-
+antes key=Escape id=402 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=0 Settings closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@337a1acd worldMap=null action=true routed=true consumed=true active=panel-journal->-
+antes key=Escape id=402 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=0 Journal closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@50f8254b worldMap=null action=true routed=true consumed=true active=panel-menu->-
+antes key=Escape id=402 focus=hudMenu modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=0 Menu closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@41882800 worldMap=null action=true routed=true consumed=true active=panel-inventory->-
+antes key=Escape id=402 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=120 Inventory closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@2781309d worldMap=null action=true routed=true consumed=true active=panel-profile->-
+antes key=Escape id=402 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=120 Profile closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@3e5b3083 worldMap=null action=true routed=true consumed=true active=panel-skills->-
+antes key=Escape id=402 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=120 Skills closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@6e66675d worldMap=null action=true routed=true consumed=true active=panel-settings->-
+antes key=Escape id=402 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=120 Settings closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@337a1acd worldMap=null action=true routed=true consumed=true active=panel-journal->-
+antes key=Escape id=402 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=120 Journal closed=true restored=true activeFrame=true
+antes key=Escape id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@50f8254b worldMap=null action=true routed=true consumed=true active=panel-menu->-
+antes key=Escape id=402 focus=hudMenu modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+antes hold=120 Menu closed=true restored=true activeFrame=true

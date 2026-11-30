@@ -9,9 +9,12 @@ import javax.swing.*;
 public final class NetworkCharacterPanel extends JPanel {
     private final JLabel resources=new JLabel("Sincronizando personagem"),identity=new JLabel();
     private final Map<String,JLabel> equipment=new LinkedHashMap<>();
+    private final Map<String,String> equipmentTitles=new LinkedHashMap<>();
     private final Map<String,JButton> remove=new LinkedHashMap<>();
     private final ItemCatalog items=new ItemCatalog(RpgContent.builtin());
     private final JPanel attributes=new JPanel(new BorderLayout(6,6));
+    private final JPanel slots=new JPanel(new GridLayout(0,2,8,8));
+    private final JPanel header=new JPanel(new GridLayout(0,1,0,6));
     private final LocalClient client;
     private final JLabel points=new JLabel("Consultando pontos…");
     private final JLabel combatEffects=new JLabel();
@@ -22,20 +25,45 @@ public final class NetworkCharacterPanel extends JPanel {
     private String pendingAttribute;
     private GameplayProtocol.Energy energyProfile;
     private boolean energySynchronizing;
-    public void energy(GameplayProtocol.Energy state,boolean synchronizing){energySynchronizing=synchronizing;if(state!=energyProfile){energyProfile=state;if(state!=null&&"energy".equals(pendingAttribute)&&!energySynchronizing){pending=false;pendingAttribute=null;}}values.get("energy").setText(state==null?"Energy (ENE): —":"Energy (ENE): "+state.trained());}
+    public void energy(GameplayProtocol.Energy state,boolean synchronizing){energySynchronizing=synchronizing;if(state!=energyProfile){energyProfile=state;if(state!=null&&"energy".equals(pendingAttribute)&&!energySynchronizing){pending=false;pendingAttribute=null;}}values.get("energy").setText(state==null?"Energia (ENE): —":"Energia (ENE): "+state.trained());}
     public NetworkCharacterPanel(LocalClient client,NetworkProgressLabel progression){super(new BorderLayout(8,10));this.client=client;setName("characterSheet");
-        var header=new JPanel(new GridLayout(0,1,0,6));var character=client.characterSelection();identity.setText(character==null?"Personagem":character.name()+" · "+CharacterRaces.get(character.race()).name());identity.setForeground(GameHudStyle.CYAN);header.add(identity);header.add(progression);header.add(resources);add(header,BorderLayout.NORTH);
-        var form=new JPanel();form.setLayout(new BoxLayout(form,BoxLayout.Y_AXIS));form.add(new JLabel("EQUIPAMENTOS"));form.add(Box.createVerticalStrut(8));var slots=new JPanel(new GridLayout(0,2,8,8));
+        var character=client.characterSelection();identity.setText(character==null?"Personagem":character.name()+" · "+CharacterRaces.get(character.race()).name());identity.setForeground(GameHudStyle.CYAN);header.add(identity);header.add(progression);header.add(resources);add(header,BorderLayout.NORTH);
+        var form=new JPanel();form.setLayout(new BoxLayout(form,BoxLayout.Y_AXIS));form.add(new JLabel("EQUIPAMENTOS"));form.add(Box.createVerticalStrut(8));
         for(var slot:java.util.List.of(Map.entry("weapon","Arma"),Map.entry("torso","Torso"),Map.entry("legs","Pernas"),Map.entry("accessory","Acessório"))){
-            var row=new JPanel(new BorderLayout(6,4));row.setBorder(BorderFactory.createEmptyBorder(8,8,8,8));var title=new JLabel(slot.getValue());title.setForeground(GameHudStyle.MUTED);row.add(title,BorderLayout.NORTH);var item=new JLabel("Vazio");item.setName("equipment-"+slot.getKey());equipment.put(slot.getKey(),item);row.add(item);
+            var row=new JPanel(new BorderLayout(6,4));row.setBorder(BorderFactory.createEmptyBorder(8,8,8,8));var title=new JLabel(slot.getValue());title.setForeground(GameHudStyle.MUTED);row.add(title,BorderLayout.NORTH);var item=new JLabel("Vazio");item.setName("equipment-"+slot.getKey());equipment.put(slot.getKey(),item);equipmentTitles.put(slot.getKey(),slot.getValue());row.add(item);
             var clear=new JButton("×");clear.setName("unequip-"+slot.getKey());clear.putClientProperty("spirit.compact",Boolean.TRUE);clear.setToolTipText("Desequipar "+slot.getValue().toLowerCase(Locale.ROOT));clear.getAccessibleContext().setAccessibleName(clear.getToolTipText());clear.addActionListener(e->client.gameplay(GameplayProtocol.Operation.UNEQUIP,slot.getKey()));clear.setEnabled(false);remove.put(slot.getKey(),clear);row.add(clear,BorderLayout.EAST);slots.add(row);
         }
         form.add(slots);form.add(Box.createVerticalStrut(16));attributes.setName("characterAttributes");points.setName("attributePoints");attributes.add(points,BorderLayout.NORTH);var rows=new JPanel(new GridLayout(0,1,4,8));
         String[][] definitions={{"strength","Força (STR)","+1 dano básico/desarmado a cada 2 pontos"},{"intelligence","Inteligência (INT)","+1 dano de domínio a cada 2 pontos"},{"agility","Agilidade (AGI)","+1% velocidade básica · +0,5 p.p. esquiva por ponto"},{"energy","Energy (ENE)","+2 energia máxima · +1% regeneração por ponto"}};
-        for(var definition:definitions){var row=new JPanel(new BorderLayout(8,2));var labels=new JPanel(new GridLayout(0,1));var value=new JLabel(definition[1]+": —");value.setName("attribute-"+definition[0]);values.put(definition[0],value);labels.add(value);var effect=new JLabel(definition[2]);effect.setForeground(GameHudStyle.MUTED);labels.add(effect);row.add(labels);var add=new JButton("+");add.putClientProperty("spirit.compact",Boolean.TRUE);add.setName("allocate-"+definition[0]);add.getAccessibleContext().setAccessibleName("Adicionar 1 ponto em "+definition[1]);add.setToolTipText(definition[2]);add.setEnabled(false);add.addActionListener(e->{if(!pending&&client.allocateAttribute(definition[0])){pending=true;pendingAttribute=definition[0];spend.values().forEach(button->button.setEnabled(false));points.setText("Aguardando confirmação…");}});spend.put(definition[0],add);var buttonBox=new JPanel(new GridBagLayout());add.setPreferredSize(new Dimension(28,28));buttonBox.add(add);row.add(buttonBox,BorderLayout.EAST);rows.add(row);}
+        for(var definition:definitions){var row=new JPanel(new BorderLayout(8,2));var labels=new JPanel(new GridLayout(0,1));var value=new JLabel(definition[1]+": —");value.setName("attribute-"+definition[0]);value.setToolTipText(definition[2]);values.put(definition[0],value);labels.add(value);var effect=new JLabel(definition[2]);effect.setForeground(GameHudStyle.MUTED);labels.add(effect);row.add(labels);var add=new JButton("+");add.putClientProperty("spirit.compact",Boolean.TRUE);add.setName("allocate-"+definition[0]);add.getAccessibleContext().setAccessibleName("Adicionar 1 ponto em "+definition[1]);add.setToolTipText(definition[2]);add.setEnabled(false);add.addActionListener(e->{if(!pending&&client.allocateAttribute(definition[0])){pending=true;pendingAttribute=definition[0];spend.values().forEach(button->button.setEnabled(false));points.setText("Aguardando confirmação…");}});spend.put(definition[0],add);var buttonBox=new JPanel(new GridBagLayout());add.setPreferredSize(new Dimension(28,28));buttonBox.add(add);row.add(buttonBox,BorderLayout.EAST);rows.add(row);}
         combatEffects.setName("attributeCombatEffects");combatEffects.setToolTipText("Velocidade: máximo +100%. Esquiva por AGI: máximo 25%, apenas contra hits básicos. Regeneração de energia: máximo +100%.");attributes.add(rows);attributes.add(combatEffects,BorderLayout.SOUTH);form.add(new JLabel("ATRIBUTOS TREINADOS"));form.add(Box.createVerticalStrut(6));form.add(attributes);form.add(Box.createVerticalGlue());for(var component:form.getComponents())if(component instanceof JComponent c)c.setAlignmentX(LEFT_ALIGNMENT);
         var scroll=new JScrollPane(form);scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);add(scroll);
     }
+    /** Distribui os componentes da ficha em seções navegáveis. */
+    void useWindowPreview(NetworkPortrait portrait){
+        removeAll();
+        var overview=new JPanel(new BorderLayout(8,8));
+        overview.add(header,BorderLayout.NORTH);
+        portrait.setPreferredSize(new Dimension(144,160));
+        var body=new JPanel(new BorderLayout(8,0));
+        body.add(portrait,BorderLayout.WEST);
+        var summary=new JPanel(new GridLayout(0,1,0,8));
+        equipment.forEach((key,value)->{
+            String title=equipmentTitles.get(key);
+            var slot=new JLabel(title+" · "+value.getText());
+            value.addPropertyChangeListener(e->{
+                slot.setText(title+" · "+value.getText());
+                slot.setIcon(value.getIcon());
+                slot.setToolTipText(value.getToolTipText());
+            });
+            summary.add(slot);
+        });
+        body.add(summary);
+        overview.add(body);
+        SpiritWindowStyle.navigation(this,new String[]{"Visão geral","Atributos","Equipamentos"},
+            overview,attributes,slots);
+    }
+
     public void attributes(GameplayProtocol.Attributes state){if(state!=received){received=state;if(!"energy".equals(pendingAttribute)||!energySynchronizing){pending=false;pendingAttribute=null;}}boolean alive=client.connected()&&client.snapshot()!=null&&client.snapshot().actors().stream().anyMatch(a->a.id()==client.id()&&a.hp()>0);
         if(state==null){points.setText("Aguardando atributos do servidor");combatEffects.setText("");spend.values().forEach(button->button.setEnabled(false));return;}
         double speed=(com.projetok.domain.combat.AttributeCombatRules.basicSpeedMultiplier(state.agility())-1)*100,dodge=com.projetok.domain.combat.AttributeCombatRules.basicDodgeChance(state.agility())*100;

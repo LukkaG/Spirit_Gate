@@ -1,0 +1,73 @@
+﻿launcher EDT 1188.773 ms
+piloto key=Escape id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@45e03a75 worldMap=null action=true routed=true consumed=true active=panel-inventory->-
+piloto key=Escape id=402 focus=close-inventory modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=0 Inventory closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@5ea16412 worldMap=null action=true routed=true consumed=true active=panel-profile->-
+piloto key=Escape id=402 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=0 Profile closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@42e97232 worldMap=null action=true routed=true consumed=true active=panel-skills->-
+piloto key=Escape id=402 focus=close-skills modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=0 Skills closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@7dbf914 worldMap=null action=true routed=true consumed=true active=panel-settings->-
+piloto key=Escape id=402 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=0 Settings closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4ea499eb worldMap=null action=true routed=true consumed=true active=panel-journal->-
+piloto hold=0 Journal closed=true restored=false activeFrame=true
+piloto key=Escape id=402 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto key=Escape id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@21e26411 worldMap=null action=true routed=true consumed=true active=panel-menu->-
+piloto key=Escape id=402 focus=close-menu modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=0 Menu closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@45e03a75 worldMap=null action=true routed=true consumed=true active=panel-inventory->-
+piloto key=Escape id=402 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=120 Inventory closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@5ea16412 worldMap=null action=true routed=true consumed=true active=panel-profile->-
+piloto key=Escape id=402 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=120 Profile closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@42e97232 worldMap=null action=true routed=true consumed=true active=panel-skills->-
+piloto key=Escape id=402 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=120 Skills closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@7dbf914 worldMap=null action=true routed=true consumed=true active=panel-settings->-
+piloto key=Escape id=402 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=120 Settings closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4ea499eb worldMap=null action=true routed=true consumed=true active=panel-journal->-
+piloto key=Escape id=402 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=120 Journal closed=true restored=true activeFrame=true
+piloto key=Escape id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@21e26411 worldMap=null action=true routed=true consumed=true active=panel-menu->-
+piloto key=Escape id=402 focus=hudMenu modal=false ancestor=null worldMap=null action=true routed=true consumed=false active=-->-
+piloto hold=120 Menu closed=true restored=true activeFrame=true
+piloto key=I id=401 focus=hudInventory modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-inventory
+piloto key=I id=402 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@45e03a75 worldMap=null action=true routed=true consumed=false active=panel-inventory->panel-inventory
+piloto extended Inventory dragged=true modal=false internal_click=true
+piloto key=Tab id=401 focus=close-inventory modal=false ancestor=javax.swing.JComponent$ActionStandin@45e03a75 worldMap=null action=true routed=false consumed=false active=panel-inventory->panel-inventory
+piloto key=Tab id=402 focus=inventorySearch modal=false ancestor=javax.swing.JComponent$ActionStandin@45e03a75 worldMap=null action=true routed=false consumed=false active=panel-inventory->panel-inventory
+piloto extended Inventory TAB inside=true focus=inventorySearch
+piloto key=Enter id=401 focus=hudProfile modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-profile
+piloto key=Enter id=402 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@5ea16412 worldMap=null action=true routed=true consumed=false active=panel-profile->panel-profile
+piloto extended Profile dragged=true modal=false internal_click=false
+piloto key=Tab id=401 focus=close-profile modal=false ancestor=javax.swing.JComponent$ActionStandin@5ea16412 worldMap=null action=true routed=false consumed=false active=panel-profile->panel-profile
+piloto key=Tab id=402 focus=unequip-weapon modal=false ancestor=javax.swing.JComponent$ActionStandin@5ea16412 worldMap=null action=true routed=false consumed=false active=panel-profile->panel-profile
+piloto extended Profile TAB inside=true focus=unequip-weapon
+piloto key=Enter id=401 focus=hudSkills modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-skills
+piloto key=Enter id=402 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@42e97232 worldMap=null action=true routed=true consumed=false active=panel-skills->panel-skills
+piloto extended Skills dragged=true modal=false internal_click=true
+piloto key=Tab id=401 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@42e97232 worldMap=null action=true routed=false consumed=false active=panel-skills->panel-skills
+piloto key=Tab id=402 focus=close-skills modal=false ancestor=javax.swing.JComponent$ActionStandin@42e97232 worldMap=null action=true routed=false consumed=false active=panel-skills->panel-skills
+piloto extended Skills TAB inside=true focus=close-skills
+piloto key=Enter id=401 focus=hudSettings modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-settings
+piloto key=Enter id=402 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@7dbf914 worldMap=null action=true routed=true consumed=false active=panel-settings->panel-settings
+piloto extended Settings dragged=true modal=true internal_click=true
+piloto key=Tab id=401 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@7dbf914 worldMap=null action=true routed=false consumed=false active=panel-settings->panel-settings
+piloto key=Tab id=402 focus=close-settings modal=true ancestor=javax.swing.JComponent$ActionStandin@7dbf914 worldMap=null action=true routed=false consumed=false active=panel-settings->panel-settings
+piloto extended Settings TAB inside=true focus=settingsVolume
+piloto key=J id=401 focus=hudJournal modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-journal
+piloto key=J id=402 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4ea499eb worldMap=null action=true routed=true consumed=false active=panel-journal->panel-journal
+piloto extended Journal dragged=true modal=false internal_click=false
+piloto key=Tab id=401 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4ea499eb worldMap=null action=true routed=false consumed=false active=panel-journal->panel-journal
+piloto key=Tab id=402 focus=close-journal modal=false ancestor=javax.swing.JComponent$ActionStandin@4ea499eb worldMap=null action=true routed=false consumed=false active=panel-journal->panel-journal
+piloto extended Journal TAB inside=true focus=questList
+piloto key=Escape id=401 focus=hudMenu modal=false ancestor=null worldMap=null action=true routed=true consumed=true active=-->panel-menu
+piloto key=Escape id=402 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@21e26411 worldMap=null action=true routed=true consumed=false active=panel-menu->panel-menu
+piloto extended Menu dragged=true modal=false internal_click=false
+piloto key=Tab id=401 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@21e26411 worldMap=null action=true routed=false consumed=false active=panel-menu->panel-menu
+piloto key=Tab id=402 focus=close-menu modal=false ancestor=javax.swing.JComponent$ActionStandin@21e26411 worldMap=null action=true routed=false consumed=false active=panel-menu->panel-menu
+piloto extended Menu TAB inside=true focus=cameraZoom

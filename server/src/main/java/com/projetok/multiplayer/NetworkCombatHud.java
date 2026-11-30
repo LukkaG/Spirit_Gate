@@ -5,6 +5,9 @@ import javax.swing.*;
 
 /** Barras de recursos reais publicadas pelo servidor; atualização somente na EDT. */
 public final class NetworkCombatHud extends JPanel {
+    private static final Font RESOURCE_FONT = new Font("SansSerif",Font.BOLD,11);
+    private static final Font COMPACT_RESOURCE_FONT = new Font("SansSerif",Font.BOLD,9);
+    private final boolean modularDock = NetworkDockLayout.enabled();
     private final JProgressBar hp=new JProgressBar(),stamina=new JProgressBar(0,1000);
     private final JLabel state=new JLabel("Aguardando estado do servidor");
     private boolean overlayStyle,initialized,reducedMotion;
@@ -39,17 +42,32 @@ public final class NetworkCombatHud extends JPanel {
     @Override protected void paintComponent(Graphics original){
         if(!overlayStyle){super.paintComponent(original);return;}
         var g=GameHudStyle.graphics(original);try {
+            if(SpiritWindowStyle.previewEnabled()){
+                int width=Math.max(20,getWidth()-8);
+                resource(g,4,2,width,hp.getString(),shownHp,new Color(187,60,91),new Color(250,134,158),modularDock);
+                resource(g,4,20,width,stamina.getString(),shownStamina,new Color(24,129,167),GameHudStyle.CYAN,modularDock);
+                return;
+            }
             int gap=20,left=4,bar=Math.max(20,(getWidth()-8-gap)/2),right=left+bar+gap;
-            resource(g,left,22,bar,hp.getString(),shownHp,new Color(187,60,91),new Color(250,134,158));
-            resource(g,right,22,bar,stamina.getString(),shownStamina,new Color(24,129,167),GameHudStyle.CYAN);
+            resource(g,left,22,bar,hp.getString(),shownHp,new Color(187,60,91),new Color(250,134,158),false);
+            resource(g,right,22,bar,stamina.getString(),shownStamina,new Color(24,129,167),GameHudStyle.CYAN,false);
         }finally{g.dispose();}
     }
-    private static void resource(Graphics2D g,int x,int y,int width,String text,double value,Color dark,Color light){
+    /** Pinta o valor confirmado sobre o preenchimento, com tipografia compacta quando necessário. */
+    private static void resource(Graphics2D g,int x,int y,int width,String text,double value,Color dark,Color light,boolean compact){
         g.setColor(new Color(3,13,24,230));g.fillRoundRect(x,y,width,16,6,6);
         int fill=Math.max(0,Math.min(width-4,(int)Math.round((width-4)*value)));
         g.setPaint(new GradientPaint(x,y,dark,x+width,y,light));g.fillRoundRect(x+2,y+2,fill,12,4,4);
         g.setColor(new Color(100,186,207,180));g.drawRoundRect(x,y,width,16,6,6);
-        g.setFont(new Font("SansSerif",Font.BOLD,11));g.setColor(GameHudStyle.TEXT);g.drawString(text,x+3,y-6);
+        g.setFont(RESOURCE_FONT);g.setColor(GameHudStyle.TEXT);if(text!=null){
+            if(compact&&g.getFontMetrics().stringWidth(text)>width-10)g.setFont(COMPACT_RESOURCE_FONT);
+            if(SpiritWindowStyle.previewEnabled()){
+                g.setColor(GameHudStyle.NAVY);
+                g.drawString(text,x+6,y+13);
+                g.setColor(GameHudStyle.TEXT);
+                g.drawString(text,x+5,y+12);
+            }else g.drawString(text,x+3,y-6);
+        }
         if(fill>6){g.setColor(new Color(240,255,255,90));g.drawLine(x+5,y+3,x+fill-1,y+3);}
     }
     public String healthText(){return hp.getString();}

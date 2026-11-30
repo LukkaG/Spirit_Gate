@@ -1,0 +1,6 @@
+﻿art-003.2 fallback=false hash=9efe1c24 EDT cold=97.083 ms
+sem-texture fallback=false hash=29121b7a EDT cold=63.605 ms
+sem-glow fallback=false hash=c7c8521b EDT cold=83.792 ms
+sem-frame fallback=true hash=cbf939e0 EDT cold=140.190 ms
+invalido fallback=true hash=cbf939e0 EDT cold=319.187 ms
+disabled fallback=true hash=cbf939e0 EDT cold=0.032 ms
