@@ -41,7 +41,7 @@ Criar um diretório próprio por tarefa sob `.task-checkpoints/CORUJAO-IX/`, cap
 
 ## Adendo de autonomia aprovado em 22/11/2026
 
-A seção 15 do `AGENTS.md` e `agent/SPIRIT-GATE-AUTONOMY-POLICY.md` passam a
+O `AGENTS.md` e `agent/SPIRIT-GATE-AUTONOMY-POLICY.md` passam a
 reger manutenção A/B expressamente delegada: investigar, corrigir, testar e
 revisar sem novas aprovações para cada microetapa compatível. Nessas correções,
 um relatório proporcional com evidências e reversão localizada substitui a
@@ -54,6 +54,8 @@ O Plano Diretor original permanece preservado no checkpoint. Decisões C/D,
 balanceamento, novos contratos de protocolo, persistência, dependências e
 publicação continuam sujeitos a autorização específica.
 
-ALPHA-002-B1.1 permanece somente documental, com o gate da avaliação
-`alpha/ALPHA-002-B1-1-AVALIACAO-PRE-IMPLEMENTACAO.md` preservado; esta ativação
-não decide a política de falha/recusa de callback nem inicia implementação.
+A ativação geral de 22/11 não decidiu nem iniciou B1.1 por si. Autorizações
+originais posteriores de B1.1, da falha do receptor e da sequência foram
+verificadas em AGENT-OPT-002; fontes e limites em
+`context/CURRENT-STATE.md`. A avaliação original permanece histórica,
+sem substituir os contratos e gates específicos ainda aplicáveis.

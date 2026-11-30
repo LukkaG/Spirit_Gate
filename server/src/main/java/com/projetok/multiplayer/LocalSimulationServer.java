@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.*;
 /** TCP local, duas sessoes, nenhuma operacao de socket na thread proprietaria do mundo. */
 public final class LocalSimulationServer implements AutoCloseable {
     private final boolean radmin;private final InetAddress bind;private final int requestedPort;private ServerSocket listener;private Thread acceptThread;
-    private final AtomicBoolean running=new AtomicBoolean();private final AtomicInteger ids=new AtomicInteger();private final Semaphore capacity=new Semaphore(2);
+    private final AtomicBoolean running=new AtomicBoolean();private final AtomicInteger ids=new AtomicInteger();private final ConnectionReservations reservations;
     private final ConcurrentMap<Integer,Peer> peers=new ConcurrentHashMap<>();private final Set<Integer> departures=ConcurrentHashMap.newKeySet();
     private final ConcurrentMap<Integer,Peer> connections=new ConcurrentHashMap<>();private boolean started;
     private final ArrayBlockingQueue<Runnable> commands=new ArrayBlockingQueue<>(64);private final SessionSimulation world;
@@ -22,7 +22,7 @@ public final class LocalSimulationServer implements AutoCloseable {
     public LocalSimulationServer(InetAddress bind,int port){this(bind,port,false,new CoopWorld());}
     public LocalSimulationServer(InetAddress bind,int port,SessionSimulation simulation){this(bind,port,false,simulation);}
     private LocalSimulationServer(InetAddress bind,int port,boolean lan,SessionSimulation simulation){this(bind,port,lan,simulation,false);}
-    private LocalSimulationServer(InetAddress bind,int port,boolean lan,SessionSimulation simulation,boolean radmin){this.radmin=radmin;if(radmin)RadminAccess.requireLocal(bind);if((!radmin&&!bind.isLoopbackAddress()&&(!lan||!bind.isSiteLocalAddress()||bind.isAnyLocalAddress()||bind.isMulticastAddress()))||port<0||port>65535)throw new IllegalArgumentException("Use loopback ou endereco LAN privado explicitamente autorizado");this.bind=bind;requestedPort=port;world=Objects.requireNonNull(simulation);state=world.snapshot();}
+    private LocalSimulationServer(InetAddress bind,int port,boolean lan,SessionSimulation simulation,boolean radmin){this.radmin=radmin;if(radmin)RadminAccess.requireLocal(bind);if((!radmin&&!bind.isLoopbackAddress()&&(!lan||!bind.isSiteLocalAddress()||bind.isAnyLocalAddress()||bind.isMulticastAddress()))||port<0||port>65535)throw new IllegalArgumentException("Use loopback ou endereco LAN privado explicitamente autorizado");this.bind=bind;requestedPort=port;world=Objects.requireNonNull(simulation);if(!world.operationalTransportAllowed())throw new IllegalArgumentException("Laboratorio SCALE sem transporte operacional");reservations=new ConnectionReservations(Objects.requireNonNull(world.capacity()));state=world.snapshot();}
     public static LocalSimulationServer radmin(InetAddress address,int port,SessionSimulation simulation){return new LocalSimulationServer(address,port,false,simulation,true);}
     public static LocalSimulationServer lan(InetAddress address,int port){return new LocalSimulationServer(address,port,true,new CoopWorld());}
     public synchronized void start()throws IOException{
@@ -33,10 +33,11 @@ public final class LocalSimulationServer implements AutoCloseable {
                 Thread.currentThread(),id->{var peer=peers.get(id);return running.get()&&peer!=null
                         &&!peer.closed.get()&&connections.get(id)==peer&&!departures.contains(id);}));
         owner.scheduleAtFixedRate(()->{long tickStart=System.nanoTime();if(diagnostics.enabled){if(lastTickStart!=0)diagnostics.tickIntervals.add(tickStart-lastTickStart);lastTickStart=tickStart;diagnostics.commandQueue=commands.size();}try{
-            for(int id:departures)if(departures.remove(id))world.leave(id);
+            drainDepartures();
             // Conclusão de write precede ACK; nenhuma operação acessa socket no owner.
             for(Peer peer:peers.values())if(peer.presentation){peer.channel.consume(world,peer.id);if(peer.channel.hasClaimable())peer.signal();}
             for(int i=0;i<64;i++){var command=commands.poll();if(command==null)break;command.run();}
+            if(!running.get())return;
             if(diagnostics.enabled){diagnostics.outboundQueue=peers.values().stream().mapToInt(p->p.outgoing.size()).sum();diagnostics.controlQueue=peers.values().stream().mapToInt(p->p.controls.size()).sum();}
             world.step();state=world.snapshot();
             for(Peer peer:peers.values()) {
@@ -63,7 +64,7 @@ public final class LocalSimulationServer implements AutoCloseable {
                 }
             }
         }catch(RuntimeException error){failure=error;close();com.projetok.diagnostics.ErrorReports.report("Falha no ciclo do servidor",error);}finally{if(diagnostics.enabled)diagnostics.ticks.add(System.nanoTime()-tickStart);}},0,33_333_333,TimeUnit.NANOSECONDS);
-        acceptThread=new Thread(()->{while(running.get())try{Socket socket=listener.accept();if(radmin&&!RadminAccess.address(socket.getInetAddress())){socket.close();continue;}if(!capacity.tryAcquire()){socket.close();continue;}int id=ids.incrementAndGet();if(id>1_000_000){socket.close();capacity.release();continue;}Peer peer=new Peer(id,socket);connections.put(id,peer);peer.start();}catch(IOException error){if(running.get())failure=error;}},"coop-accept");acceptThread.setDaemon(true);acceptThread.start();
+        acceptThread=new Thread(()->{while(running.get())try{Socket socket=listener.accept();if(radmin&&!RadminAccess.address(socket.getInetAddress())){socket.close();continue;}var lease=reservations.acquire();if(lease==null){socket.close();continue;}int id=ids.incrementAndGet();if(id>1_000_000){lease.close();socket.close();continue;}Peer peer=new Peer(id,socket,lease);connections.put(id,peer);peer.start();}catch(IOException error){if(running.get())failure=error;}},"coop-accept");acceptThread.setDaemon(true);acceptThread.start();
     }
     public int port(){if(listener==null)throw new IllegalStateException("Nao iniciado");return listener.getLocalPort();}
     public Protocol.State snapshot(){return state;}public Throwable failure(){return failure;}public boolean running(){return running.get();}
@@ -101,12 +102,13 @@ public final class LocalSimulationServer implements AutoCloseable {
         final Semaphore ready=new Semaphore(0);
         synchronized void signal(){if(ready.availablePermits()==0)ready.release();}
         final ArrayBlockingQueue<Protocol.Message> controls=new ArrayBlockingQueue<>(4);
+        final ConnectionReservations.Lease lease;
         final int id;final Socket socket;final ArrayBlockingQueue<Protocol.Message> outgoing=new ArrayBlockingQueue<>(1);final AtomicBoolean closed=new AtomicBoolean();
         final long negotiationDeadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
         Thread reader,writer;boolean cosmetics,combat,content,gameplay,skills,presentation,presentationReady;
         PresentationChannel channel;
         volatile SkillProtocol.State skillSnapshot;
-        Peer(int id,Socket socket){this.id=id;this.socket=socket;}
+        Peer(int id,Socket socket,ConnectionReservations.Lease lease){this.id=id;this.socket=socket;this.lease=lease;}
         void start(){if(!running.get()||closed.get()){closePeer();return;}reader=new Thread(this::read,"coop-reader-"+id);reader.setDaemon(true);reader.start();}
         /** Negocia capacidade integral antes da admissão e mantém ACK fora da fila64 de comandos. */
         void read(){try{
@@ -131,6 +133,7 @@ public final class LocalSimulationServer implements AutoCloseable {
             var proof=new CompletableFuture<PresentationProtocol.Proof>();
             if(!commands.offer(()->{if(closed.get()||!running.get()){admitted.complete(false);return;}try{
                 boolean accepted=selection==null?world.join(id,h.name(),h.version()):world.join(id,selection,h.version());
+                if(accepted&&!lease.admit()){world.leave(id);accepted=false;}
                 if(accepted&&presentation){var contract=world.presentationProofFor(id,30/snapshotTicks);
                     if(contract==null){world.leave(id);accepted=false;}else proof.complete(contract);}
                 admitted.complete(accepted);
@@ -140,8 +143,8 @@ public final class LocalSimulationServer implements AutoCloseable {
             if(!admitted.get(remaining,TimeUnit.NANOSECONDS)){Protocol.write(output,presentation?new PresentationProtocol.Refusal(2):new Protocol.Error(world.admissionFailure()));return;}
             Protocol.write(output,new Protocol.Welcome(id));
             if(presentation){var contract=proof.getNow(null);if(contract==null)throw new IOException("Proof indisponível");Protocol.write(output,contract);}
-            peers.put(id,this);socket.setSoTimeout(5000);
-            writer=new Thread(()->writeLoop(output),"coop-writer-"+id);writer.setDaemon(true);writer.start();
+            socket.setSoTimeout(5000);
+            if(!publish(output))return;
             long window=System.nanoTime(),deadline=window+TimeUnit.MINUTES.toNanos(30);int count=0;
             while(running.get()&&!closed.get()){
                 var message=Protocol.read(input);long now=System.nanoTime();if(now>deadline)break;if(now-window>1_000_000_000L){window=now;count=0;}if(++count>120)break;
@@ -180,9 +183,26 @@ public final class LocalSimulationServer implements AutoCloseable {
                 if(diagnostics.enabled&&!closed.get()&&running.get())diagnostics.transportFailures.incrementAndGet();
             } finally {closePeer();}
         }
-        void closePeer(){if(!closed.compareAndSet(false,true))return;peers.remove(id,this);connections.remove(id,this);departures.add(id);try{socket.close();}catch(IOException ignored){}if(writer!=null)writer.interrupt();if(reader!=null&&reader!=Thread.currentThread())reader.interrupt();capacity.release();}
+        /** Publica o peer e inicia o writer sem permitir publicação posterior ao fechamento. */
+        private synchronized boolean publish(BufferedOutputStream output){
+            if(closed.get()||!running.get())return false;
+            peers.put(id,this);
+            writer=new Thread(()->writeLoop(output),"coop-writer-"+id);writer.setDaemon(true);writer.start();
+            return true;
+        }
+        synchronized void closePeer(){if(!closed.compareAndSet(false,true))return;peers.remove(id,this);connections.remove(id,this);departures.add(id);try{socket.close();}catch(IOException ignored){}if(writer!=null)writer.interrupt();if(reader!=null&&reader!=Thread.currentThread())reader.interrupt();lease.close();}
     }
-    public synchronized void close(){started=true;world.closed();if(!running.getAndSet(false)){owner.shutdownNow();return;}try{listener.close();}catch(IOException ignored){}for(Peer peer:connections.values())peer.closePeer();owner.shutdownNow();commands.clear();if(acceptThread!=null)acceptThread.interrupt();}
+    /** Limpa atores no owner, inclusive quando o fechamento venceu a publicação do peer. */
+    private void drainDepartures(){for(int id:departures)if(departures.remove(id))world.leave(id);}
+    /** Encerra sockets imediatamente e agenda a limpeza final no mesmo owner do join. */
+    public synchronized void close(){
+        started=true;world.closed();
+        if(!running.getAndSet(false)){if(!owner.isShutdown())owner.shutdown();return;}
+        try{listener.close();}catch(IOException ignored){}
+        for(Peer peer:connections.values())peer.closePeer();
+        commands.clear();owner.execute(this::drainDepartures);owner.shutdown();
+        if(acceptThread!=null)acceptThread.interrupt();
+    }
     /**
      * Aguarda o prazo de smoke ou encerramento real; falhas do servidor chegam ao supervisor.
      * A consulta não acessa o mundo e mantém o owner como único executor da simulação.
@@ -196,8 +216,8 @@ public final class LocalSimulationServer implements AutoCloseable {
     /** Inicia o transporte existente sem GUI; o conteúdo baseline exige opção explícita de ensaio. */
     public static void main(String[] args)throws Exception{
         com.projetok.diagnostics.ErrorReports.install("servidor-simulacao");
-        int port=54557,runSeconds=0,syntheticLevel=1;InetAddress address=InetAddress.getByName("127.0.0.1");boolean lan=false,rpg=false,cosmetics=false,combat=false,radmin=false,noRewards=false,baselineContent=false;
-        for(int i=0;i<args.length;i++)switch(args[i]){case "--synthetic-level"->{if(++i>=args.length)throw new IllegalArgumentException("Nivel ausente");syntheticLevel=Integer.parseInt(args[i]);}case "--port"->{if(++i>=args.length)throw new IllegalArgumentException("Porta ausente");port=Integer.parseInt(args[i]);}case "--bind"->{if(++i>=args.length)throw new IllegalArgumentException("Endereco ausente");address=InetAddress.getByName(args[i]);}case "--allow-lan"->lan=true;case "--radmin-bind"->{if(++i>=args.length)throw new IllegalArgumentException("IPv4 Radmin ausente");address=InetAddress.getByName(args[i]);radmin=true;}case "--no-synthetic-rewards"->noRewards=true;case "--rpg"->rpg=true;case "--combat"->{rpg=true;combat=true;}case "--cosmetics"->cosmetics=true;case "--baseline-content"->{baselineContent=true;rpg=true;combat=true;}case "--run-seconds"->{if(++i>=args.length)throw new IllegalArgumentException("Duracao ausente");runSeconds=Integer.parseInt(args[i]);if(runSeconds<1||runSeconds>60)throw new IllegalArgumentException("Duracao de smoke: 1..60 segundos");}default->throw new IllegalArgumentException("Uso: [--port N] [--bind IP-PRIVADO --allow-lan] [--run-seconds 1..60]");}
+        int port=54557,runSeconds=0,syntheticLevel=1;var capacity=com.projetok.domain.network.SessionCapacity.DEFAULT;InetAddress address=InetAddress.getByName("127.0.0.1");boolean lan=false,rpg=false,cosmetics=false,combat=false,radmin=false,noRewards=false,baselineContent=false;
+        for(int i=0;i<args.length;i++)switch(args[i]){case "--capacity"->{if(++i>=args.length)throw new IllegalArgumentException("Capacidade ausente");capacity=new com.projetok.domain.network.SessionCapacity(Integer.parseInt(args[i]));}case "--synthetic-level"->{if(++i>=args.length)throw new IllegalArgumentException("Nivel ausente");syntheticLevel=Integer.parseInt(args[i]);}case "--port"->{if(++i>=args.length)throw new IllegalArgumentException("Porta ausente");port=Integer.parseInt(args[i]);}case "--bind"->{if(++i>=args.length)throw new IllegalArgumentException("Endereco ausente");address=InetAddress.getByName(args[i]);}case "--allow-lan"->lan=true;case "--radmin-bind"->{if(++i>=args.length)throw new IllegalArgumentException("IPv4 Radmin ausente");address=InetAddress.getByName(args[i]);radmin=true;}case "--no-synthetic-rewards"->noRewards=true;case "--rpg"->rpg=true;case "--combat"->{rpg=true;combat=true;}case "--cosmetics"->cosmetics=true;case "--baseline-content"->{baselineContent=true;rpg=true;combat=true;}case "--run-seconds"->{if(++i>=args.length)throw new IllegalArgumentException("Duracao ausente");runSeconds=Integer.parseInt(args[i]);if(runSeconds<1||runSeconds>60)throw new IllegalArgumentException("Duracao de smoke: 1..60 segundos");}default->throw new IllegalArgumentException("Uso: [--port N] [--bind IP-PRIVADO --allow-lan] [--run-seconds 1..60] [--capacity 2..50]");}
         if(radmin&&lan)throw new IllegalArgumentException("Escolha Radmin ou LAN privada");
         if(cosmetics&&!rpg)throw new IllegalArgumentException("Cosmeticos exigem backend RPG");
         // O bootstrap atual fixa recompensas sintéticas: não anunciar DISABLED sem essa garantia.
@@ -206,16 +226,16 @@ public final class LocalSimulationServer implements AutoCloseable {
         SessionSimulation simulation;
         if(rpg){
             var session=new RpgSessionWorld(java.util.List.of("reaper","human"),catalog,combat,syntheticLevel,
-                    noRewards?com.projetok.rpg.SharedRpgEncounter.RewardPolicy.DISABLED:com.projetok.rpg.SharedRpgEncounter.RewardPolicy.SYNTHETIC_PARTICIPANTS);
+                    noRewards?com.projetok.rpg.SharedRpgEncounter.RewardPolicy.DISABLED:com.projetok.rpg.SharedRpgEncounter.RewardPolicy.SYNTHETIC_PARTICIPANTS,false,capacity);
             if(baselineContent)session.enableRevisions(com.projetok.studio.WorldContent.baseline());
             simulation=session;
-        }else simulation=new CoopWorld();
+        }else simulation=new CoopWorld(capacity);
         try(var server=new LocalSimulationServer(address,port,lan,simulation,radmin)){
             var shutdown=new Thread(server::close,"dedicated-shutdown");
             Runtime.getRuntime().addShutdownHook(shutdown);
             try{
                 server.start();
-                System.out.println("Spirit Gate experimental em "+address.getHostAddress()+":"+server.port()+"; sem autenticacao de contas; baseline="+baselineContent+"; application8=false");
+                System.out.println("Spirit Gate experimental em "+address.getHostAddress()+":"+server.port()+"; sem autenticacao de contas; baseline="+baselineContent+"; application8=false; capacidadePlanejada="+capacity.plannedPlayers()+"; admissaoMaxima="+capacity.admittedPlayers());
                 awaitTermination(server,runSeconds);
             }finally{
                 try{Runtime.getRuntime().removeShutdownHook(shutdown);}

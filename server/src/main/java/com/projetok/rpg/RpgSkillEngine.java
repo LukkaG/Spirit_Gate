@@ -151,7 +151,8 @@ public final class RpgSkillEngine {
     private final ArrayDeque<Event> events = new ArrayDeque<>();
     private final Map<String, Dot> dots = new HashMap<>();
     private long sequence, clock;
-    private static final int MAX_OBSERVED_EXECUTIONS = 2;
+    private final int maxObservedExecutions;
+    private final ScaleEventStream scaleEvents;
     private final LifecycleReceiver lifecycleReceiver;
     private final Map<Integer, ExecutionBinding> executionBindings = new LinkedHashMap<>();
     private final Map<Integer, LightningField> liveLightning = new LinkedHashMap<>();
@@ -179,7 +180,17 @@ public final class RpgSkillEngine {
     public RpgSkillEngine() { this(null); }
 
     /** Cria o núcleo opt-in sem integrá-lo ao owner, rede ou persistência. Null mantém o default. */
-    public RpgSkillEngine(LifecycleReceiver receiver) { lifecycleReceiver = receiver; }
+    public RpgSkillEngine(LifecycleReceiver receiver) { lifecycleReceiver = receiver;scaleEvents=null;maxObservedExecutions=2; }
+
+    /** Captura SCALE em memória; não altera o limite de observação dos construtores legados. */
+    private RpgSkillEngine(ScaleEventStream stream,int capacity) {
+        scaleEvents=Objects.requireNonNull(stream);lifecycleReceiver=stream::lifecycle;maxObservedExecutions=capacity;
+    }
+    /** Fábrica experimental, sem socket nem recibo terminal implícito. */
+    public static RpgSkillEngine scaleLaboratory(ScaleEventStream stream,int capacity) {
+        if(capacity<2||capacity>50)throw new IllegalArgumentException();
+        return new RpgSkillEngine(stream,capacity);
+    }
 
     /**
      * Registra no máximo dois vínculos correntes na thread proprietária, antes do cast observado.
@@ -197,7 +208,7 @@ public final class RpgSkillEngine {
         if (previous != null && previous.authority.equals(binding.authority)
                 && previous.generation == binding.generation) return false;
         if (liveLightning.containsKey(binding.participant)) return false;
-        if (previous == null && executionBindings.size() >= MAX_OBSERVED_EXECUTIONS) return false;
+        if (previous == null && executionBindings.size() >= maxObservedExecutions) return false;
         binding.owner = this;
         executionBindings.put(binding.participant, binding);
         return true;
@@ -266,7 +277,7 @@ public final class RpgSkillEngine {
         var previous = liveLightning.get(field.player);
         if (previous != null) previous.cancel(ExecutionReason.INCOMPATIBLE);
         if (observationFailure != null) return;
-        if (liveLightning.size() >= MAX_OBSERVED_EXECUTIONS) {
+        if (liveLightning.size() >= maxObservedExecutions) {
             failObservation(ObservationFailure.CAPACITY);
             return;
         }
@@ -504,6 +515,8 @@ public final class RpgSkillEngine {
 
     /** Cópia limitada dos eventos; a sequência é monotônica mesmo após clear. */
     public List<Event> events() { return List.copyOf(events); }
+    /** Diagnóstico cumulativo de emissão; não altera retenção, dano ou relógio das habilidades. */
+    public long emittedEvents() { return sequence; }
 
     /** Cancela ações pendentes e eventos do lançador em viagem, morte ou desconexão. */
     public void remove(int player) {
@@ -996,7 +1009,9 @@ public final class RpgSkillEngine {
     }
     /** Publica somente lançamento aceito ou uma fase real já resolvida pelo servidor. */
     private void emit(int player, RpgWorld world, Definition skill, Position from, Position to) {
-        events.addLast(new Event(++sequence, clock, player, skill.id(), from.x(), from.y(), to.x(), to.y()));
+        var event=new Event(++sequence, clock, player, skill.id(), from.x(), from.y(), to.x(), to.y());
+        events.addLast(event);
+        if(scaleEvents!=null)scaleEvents.visual(event);
         while (events.size() > MAX_EVENTS) events.removeFirst();
     }
     /** Tempo de voo provisório a dezoito unidades por tick; nunca causa acerto no lançamento. */

@@ -17,7 +17,11 @@ public final class SharedRpgEncounter {
     private final ArrayDeque<Event> events=new ArrayDeque<>();
     private final RewardPolicy policy;
     private final int minimumEnemyHp;
+    private final com.projetok.domain.network.SessionCapacity capacity;
+    private final boolean scaleLaboratory;
+    private final int participantLimit;
     private long sequence,currentTick;
+    private ScaleEventStream scaleEvents;
     public SharedRpgEncounter(CollisionService.Space space,RewardPolicy policy) {
         this(Map.of("forest",space),Map.of("coop_slime","slime|forest|220|300"),policy);
     }
@@ -26,12 +30,38 @@ public final class SharedRpgEncounter {
     }
     /** Configura a resistência dos mobs deste encontro efêmero sem alterar o conteúdo compartilhado. */
     public SharedRpgEncounter(Map<String,CollisionService.Space> regions,Map<String,String> definitions,RewardPolicy policy,int minimumEnemyHp){
+        this(regions,definitions,policy,minimumEnemyHp,com.projetok.domain.network.SessionCapacity.DEFAULT);
+    }
+    /** Mantém o teto admitido na configuração do encontro e em suas revisões. */
+    public SharedRpgEncounter(Map<String,CollisionService.Space> regions,Map<String,String> definitions,RewardPolicy policy,int minimumEnemyHp,com.projetok.domain.network.SessionCapacity capacity){
+        this(regions,definitions,policy,minimumEnemyHp,capacity,false);
+    }
+    /** Expansão só por fábrica explícita; construtores históricos mantêm dois participantes. */
+    private SharedRpgEncounter(Map<String,CollisionService.Space> regions,Map<String,String> definitions,RewardPolicy policy,int minimumEnemyHp,com.projetok.domain.network.SessionCapacity capacity,boolean scaleLaboratory){
+        this.capacity=Objects.requireNonNull(capacity);
+        this.scaleLaboratory=scaleLaboratory;
+        this.participantLimit=scaleLaboratory?capacity.plannedPlayers():capacity.admittedPlayers();
         this.minimumEnemyHp=minimumEnemyHp;
         this.regions=Map.copyOf(regions);this.definitions=Map.copyOf(definitions);this.space=regions.values().iterator().next();this.policy=Objects.requireNonNull(policy);
         population=new EnemyService(RpgContent.builtin(),space,definitions,r->this.regions.get(r),minimumEnemyHp);
     }
+    /** Encontro em memória; não oferece protocolo, conta ou persistência. */
+    public static SharedRpgEncounter scaleLaboratory(Map<String,CollisionService.Space> regions,Map<String,String> definitions,RewardPolicy policy,int minimumEnemyHp,com.projetok.domain.network.SessionCapacity capacity){
+        return new SharedRpgEncounter(regions,definitions,policy,minimumEnemyHp,capacity,true);
+    }
+    /** Captura de eventos completos antes da janela legada, somente em encontro SCALE vazio. */
+    public void captureScaleEvents(ScaleEventStream stream){
+        if(!scaleLaboratory||!players.isEmpty()||scaleEvents!=null)throw new IllegalStateException();
+        scaleEvents=Objects.requireNonNull(stream);
+    }
+    /** Gerações reais dos atores, inclusive mortos ainda presentes no estado do laboratório. */
+    public Map<Integer,Long> scaleActorGenerations(){
+        if(!scaleLaboratory)throw new IllegalStateException("Consulta exclusiva SCALE");var result=new HashMap<Integer,Long>();
+        for(String region:regions.keySet())for(var enemy:population.current(region))result.put(enemy.getId(),enemy.generation);return Map.copyOf(result);
+    }
     public SharedRpgEncounter fork(Map<String,CollisionService.Space> next,Map<String,String> enemies){
-        var copy=new SharedRpgEncounter(next,enemies,policy,minimumEnemyHp);
+        if(scaleEvents!=null)throw new IllegalStateException("Revisão SCALE exige novo contexto e stream explícitos");
+        var copy=new SharedRpgEncounter(next,enemies,policy,minimumEnemyHp,capacity,scaleLaboratory);
         for(String region:next.keySet()){
             var flags=population.saveFlags().stream().filter(f->{String id=f.split(":")[1];return definitions.containsKey(id)&&Objects.equals(definitions.get(id),enemies.get(id))&&enemies.get(id).split("\\|")[1].equals(region);}).collect(java.util.stream.Collectors.toSet());
             copy.population.restore(flags,next.get(region));
@@ -40,7 +70,7 @@ public final class SharedRpgEncounter {
         participants.forEach((id,ids)->copy.participants.put(id,new TreeSet<>(ids)));
         return copy;
     }
-    public void join(int id,RpgWorld world){if(players.size()>=2||players.containsValue(id))throw new IllegalArgumentException("Participante invalido");world.attachEncounter(this,population);players.put(world,id);}
+    public void join(int id,RpgWorld world){if(players.size()>=participantLimit||players.containsValue(id))throw new IllegalArgumentException("Participante invalido");world.attachEncounter(this,population);players.put(world,id);}
     public void leave(RpgWorld world){players.remove(world);}
     void hit(RpgWorld world,EnemyService.Enemy enemy,int damage,long ignoredLocalTick) {
         long tick=currentTick;
@@ -60,8 +90,10 @@ public final class SharedRpgEncounter {
             participants.remove(key);
         }
     }
-    private void emit(long tick,String kind,int id,EnemyService.Enemy enemy,int amount){events.addLast(new Event(++sequence,tick,kind,id,enemy.getId(),enemy.generation,amount));while(events.size()>16)events.removeFirst();}
+    private void emit(long tick,String kind,int id,EnemyService.Enemy enemy,int amount){var event=new Event(++sequence,tick,kind,id,enemy.getId(),enemy.generation,amount);events.addLast(event);if(scaleEvents!=null)scaleEvents.combat(event);while(events.size()>16)events.removeFirst();}
     public List<Event> events(){return List.copyOf(events);}
+    /** Contagem cumulativa permite detectar janela incompleta sem fingir entrega de eventos. */
+    public long emittedEvents(){return sequence;}
     public List<EnemyService.View> enemies(long tick){return population.views("forest",tick);}
     public List<EnemyService.View> enemies(String region,long tick){return population.views(region,tick);}
     /** Corpos circulares atuais usados pela IA dos inimigos, sem o bloco reservado à caminhada dos jogadores. */

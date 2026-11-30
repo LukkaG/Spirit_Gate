@@ -1,6 +1,6 @@
 # Spirit Gate — Política de autonomia orientada a risco (ativa)
 
-> Ativada pelo responsável em 22/11/2026, conforme a seção 15 do `AGENTS.md`. Fonte: pacote local `C:\Users\lucas\Downloads\spiritgate_codex_autonomia`. A ativação abrange manutenção A/B dentro da solicitação delegada, sem revogar decisões específicas de TASKs/ADRs. Em caso de novo conflito concreto, identificar o trecho e solicitar uma única decisão de reconciliação, em vez de ignorar a restrição existente. Não altera permissões técnicas da sessão nem autoriza implementação de ALPHA-002-B1.1.
+> Ativada pelo responsável em 22/11/2026, originalmente na seção 15 do AGENTS. Fonte: pacote local de autonomia. A ativação abrange manutenção A/B delegada, sem revogar decisões específicas de TASKs/ADRs. Em novo conflito concreto, identificar o trecho e solicitar uma única reconciliação; não altera permissões técnicas da sessão. Em 29/11, AGENT-OPT-002 reconciliou as autorizações originais posteriores de B1.1 e da sequência em [CURRENT-STATE](../context/CURRENT-STATE.md); a ativação geral, sozinha, nunca autorizou essa implementação.
 
 ## Missão
 
@@ -19,12 +19,12 @@ Uma alteração no protocolo **já detalhada e explicitamente autorizada para ex
 
 ## Ciclo autônomo padrão
 
-1. **Entender objetivo:** releia pedido ativo, AGENTS.md, regras aplicáveis e a área mínima do código. Separe objetivo, critérios de aceitação e proibições. Não reabrir planejamento já aprovado.
+1. **Entender objetivo:** use pedido ativo, AGENTS, regras aplicáveis e área mínima do código; releia somente se ausentes, alterados ou perdidos na retomada. Separe objetivo, critérios de aceitação e proibições. Não reabrir planejamento já aprovado.
 2. **Baseline:** `git status --short`, branch/HEAD/diff e testes relevantes existentes; preserve trabalho alheio e correções locais. Nunca assumir checkout limpo. Evite gravar em pastas de evidências históricas.
 3. **Hipótese verificável:** encontre reproducer, invariante e mecanismo de falha. Compare até três soluções internamente e escolha a mais simples que preserve o contrato. Pergunte só se houver escolha nível C/D ou bloqueio real.
 4. **Patch delimitado:** altere apenas arquivos relevantes. Manter Java 17, comentários de métodos significativos e Javadoc em português; não gerar PNGs/galerias/sprites em testes de backend.
 5. **Validação proporcional:** primeiro testes da mudança, depois regressão afetada, depois compilação/inspeção de diff. Preferir wrapper isolado já existente e offline após leitura do que o wrapper escreve. Não executar suíte indiscriminada com exportadores ou acesso a saves. Falta de cache/ferramenta é bloqueio, não licença para instalar.
-6. **Revisão independente:** quando existir subagente, peça revisão read-only focada em bug, concorrência, privacidade, quebra de compatibilidade e lacunas nos testes. Corrija achados relevantes e reteste.
+6. **Revisão independente:** quando existir subagente, peça revisão read-only focada em bug, concorrência, privacidade, quebra de compatibilidade e lacunas nos testes. O principal investiga/implementa/testa; sg_reviewer recebe contrato, diff, objetivo, invariantes e evidências delimitados conforme [operação seletiva](LEAN-OPERATIONS.md). Não dispensar a revisão vigente para risco A; estrategista somente para dúvida concreta e WIO fora da rotina. Corrija achados relevantes e reteste.
 7. **Decisão automática de continuidade:** se testes passam, critérios foram atendidos e risco residual é aceitável, conclua sem solicitar aprovação ritual. Se falham, depure até duas hipóteses de correção relacionadas; se exige mudar contrato ou ampliar escopo, pare com justificativa e proposta.
 8. **Entrega curta e objetiva:** problema, arquivos tocados, evidência de testes com comandos exatos, riscos, rollback localizado e próximo passo recomendado. Marcar claramente `VERIFICADO`, `TESTADO`, `NÃO TESTADO`, `PROPOSTO`.
 
@@ -37,7 +37,7 @@ Uma alteração no protocolo **já detalhada e explicitamente autorizada para ex
 - Não misturar ORG-03, D33, persistência experimental 193–196, saves, launcher/distribuição ou arte com correções de servidor não relacionadas.
 - Evidência local de JUnit/TCP loopback NÃO equivale a homologação em dois PCs/Radmin ou release.
 - Não produzir imagens em testes sem solicitação expressa; `NetworkSkillPresentationTest` possui histórico de exportação de PNGs. Inspecionar efeitos transitivos antes de executar classes.
-- Estado atual de governança (nov/2026): B1.0 aprovada como baseline técnico de ensaio; B1.1 estava autorizada **apenas para avaliação**, não para implementação. Nova política geral não retroage e não ativa automaticamente esse rascunho.
+- Governança Alpha: a restrição histórica de B1.1 apenas para avaliação foi superada pelas autorizações originais específicas de 22–23/11, verificadas em AGENT-OPT-002; veja [estado e fontes](../context/CURRENT-STATE.md). B1.1 preserva fail-closed da observabilidade sem interromper gameplay. A autorização da sequência não libera novas decisões semânticas, publicação ou serviços externos; a política geral não ativa rascunhos por si.
 
 ## Critérios que exigem parada imediata
 

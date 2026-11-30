@@ -117,6 +117,12 @@ public final class RpgSessionWorld implements SessionSimulation {
     // Permite sequências longas de skills dentro do limite de HP já aceito pelo protocolo.
     private static final int CONTENT_ENEMY_MIN_HP=10_000;
     private float playerRadius(){return content==null?12:content.profile().actorRadius();}
+    private final com.projetok.domain.network.SessionCapacity capacity;
+    private final boolean scaleLaboratory;
+    private final int participantLimit;
+    private int lastLaboratoryId;
+    private long laboratoryGeneration;
+    private boolean laboratoryClosed;
     private final List<String> races;
     private final CosmeticCatalog cosmetics;
     private final Map<Integer,Session> sessions=new TreeMap<>();
@@ -125,6 +131,7 @@ public final class RpgSessionWorld implements SessionSimulation {
     private final UUID instance=UUID.randomUUID();
     private SharedRpgEncounter encounter;
     private final RpgSkillEngine skills;
+    private final com.projetok.rpg.ScaleEventStream scaleEvents;
     private final PresentationOwner presentation;
     private com.projetok.studio.LiveRevision content;
     private RevisionCoordinator revisions;
@@ -135,6 +142,8 @@ public final class RpgSessionWorld implements SessionSimulation {
         long sequence,inputTick,commandTick=-1;int commands;float x,y,fx=1,fy;
         int target,allyTarget;long targetGeneration;
         CosmeticCatalog.Selection appearance=CosmeticCatalog.Selection.none();
+        long laboratoryGeneration;
+        RpgSkillEngine.ExecutionBinding laboratoryBinding;
         Session(RpgWorld world,GameEntity proxy,int seat){this.world=world;this.proxy=proxy;this.seat=seat;this.home=proxy.getPosition();}
     }
     public RpgSessionWorld(){this(List.of("reaper","human"));}
@@ -147,32 +156,144 @@ public final class RpgSessionWorld implements SessionSimulation {
     /** Habilita somente captura interna de ensaio; os construtores de produção continuam desativados. */
     public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,
             SharedRpgEncounter.RewardPolicy rewardPolicy,boolean presentationCapture){
+        this(races,cosmetics,combat,syntheticLevel,rewardPolicy,presentationCapture,com.projetok.domain.network.SessionCapacity.DEFAULT);
+    }
+    /** Injeta a capacidade planejada mantendo admissão e apresentação no contrato legado. */
+    public RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,
+            SharedRpgEncounter.RewardPolicy rewardPolicy,boolean presentationCapture,com.projetok.domain.network.SessionCapacity capacity){
+        this(races,cosmetics,combat,syntheticLevel,rewardPolicy,presentationCapture,capacity,false);
+    }
+    /** Distingue a capacidade interna experimental do teto legado, sem interpretar C como versão. */
+    private RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,
+            SharedRpgEncounter.RewardPolicy rewardPolicy,boolean presentationCapture,com.projetok.domain.network.SessionCapacity capacity,boolean scaleLaboratory){
+        this(races,cosmetics,combat,syntheticLevel,rewardPolicy,presentationCapture,capacity,scaleLaboratory,System::nanoTime);
+    }
+    /** Relógio de recuperação exclusivo do laboratório, independente do tick autoritativo. */
+    private RpgSessionWorld(List<String> races,CosmeticCatalog cosmetics,boolean combat,int syntheticLevel,
+            SharedRpgEncounter.RewardPolicy rewardPolicy,boolean presentationCapture,com.projetok.domain.network.SessionCapacity capacity,
+            boolean scaleLaboratory,java.util.function.LongSupplier clock){
+        this.capacity=java.util.Objects.requireNonNull(capacity);
+        this.scaleLaboratory=scaleLaboratory;
+        this.participantLimit=scaleLaboratory?capacity.plannedPlayers():capacity.admittedPlayers();
         this.races=List.copyOf(races);this.cosmetics=cosmetics;
-        if(races.size()!=2||syntheticLevel!=1&&syntheticLevel!=20)throw new IllegalArgumentException("Dois perfis sinteticos; nivel 1 ou 20");
+        if(races.size()!=participantLimit||syntheticLevel!=1&&syntheticLevel!=20)throw new IllegalArgumentException("Perfis devem corresponder ao limite interno; nivel 1 ou 20");
         this.syntheticLevel=syntheticLevel;races.forEach(CharacterRaces::get);
-        encounter=combat?new SharedRpgEncounter(geometry,rewardPolicy):null;
+        encounter=!combat?null:scaleLaboratory
+                ?SharedRpgEncounter.scaleLaboratory(Map.of("forest",geometry),Map.of("coop_slime","slime|forest|220|300"),rewardPolicy,1,capacity)
+                :new SharedRpgEncounter(Map.of("forest",geometry),Map.of("coop_slime","slime|forest|220|300"),rewardPolicy,1,capacity);
         presentation=presentationCapture?new PresentationOwner():null;
-        skills=presentation==null?new RpgSkillEngine():new RpgSkillEngine(presentation::accept);
+        scaleEvents=scaleLaboratory?new com.projetok.rpg.ScaleEventStream(
+                new com.projetok.rpg.ScaleEventStream.Identity(instance,1,1),participantLimit,
+                Math.max(512,256*participantLimit),160*Math.max(512,256*participantLimit),clock):null;
+        if(scaleEvents!=null)encounter.captureScaleEvents(scaleEvents);
+        skills=scaleEvents!=null?RpgSkillEngine.scaleLaboratory(scaleEvents,participantLimit)
+                :presentation==null?new RpgSkillEngine():new RpgSkillEngine(presentation::accept);
+    }
+    /** Fábrica exclusiva de ensaio interno, sem revisão de conteúdo nem apresentação8. */
+    static RpgSessionWorld scaleLaboratory(com.projetok.domain.network.SessionCapacity capacity,List<String> profiles,int level){
+        return new RpgSessionWorld(profiles,null,true,level,SharedRpgEncounter.RewardPolicy.DISABLED,false,capacity,true);
+    }
+    /** Fábrica com relógio injetado para prazo determinístico de recuperação. */
+    static RpgSessionWorld scaleLaboratory(com.projetok.domain.network.SessionCapacity capacity,List<String> profiles,int level,
+            java.util.function.LongSupplier clock){
+        return new RpgSessionWorld(profiles,null,true,level,SharedRpgEncounter.RewardPolicy.DISABLED,false,capacity,true,clock);
+    }
+    @Override public boolean operationalTransportAllowed(){return !scaleLaboratory;}
+
+    /** Entrada explícita de laboratório; ID crescente espelha IDs efêmeros de conexão sem reuso. */
+    boolean joinLaboratory(int id,SessionCharacterSelection selection){
+        if(!scaleLaboratory)throw new IllegalStateException("Mundo operacional");
+        if(laboratoryClosed||selection==null||id<=lastLaboratoryId||!selection.cosmetics().equals(CosmeticCatalog.Selection.none()))return false;
+        if(!joinCharacter(id,selection.name(),selection.race(),selection.cosmetics()))return false;
+        var session=sessions.get(id);session.application=Protocol.SKILL_APPLICATION;
+        session.laboratoryGeneration=++laboratoryGeneration;lastLaboratoryId=id;
+        scaleEvents.bind(id,session.laboratoryGeneration);
+        session.laboratoryBinding=new RpgSkillEngine.ExecutionBinding(instance,id,session.laboratoryGeneration,session.world);
+        if(!skills.bindExecution(session.laboratoryBinding))throw new IllegalStateException("Binding lifecycle SCALE recusado");
+        return true;
+    }
+    /** Perfis por assento podem ser exercitados sem escolha de raça enviada por cliente. */
+    boolean joinLaboratory(int id,String name){
+        if(!scaleLaboratory)throw new IllegalStateException("Mundo operacional");
+        if(sessions.size()>=participantLimit)return false;
+        return joinLaboratory(id,new SessionCharacterSelection(name,races.get(availableSeat()),"none","none"));
+    }
+    /** Acesso exclusivo do owner ao stream experimental; nenhum codec/transporte o consulta. */
+    com.projetok.rpg.ScaleEventStream laboratoryEvents(){
+        if(!scaleLaboratory)throw new IllegalStateException("Mundo operacional");return scaleEvents;
+    }
+    /** Conteúdo validado somente no laboratório vazio; não inicia revisão ou publicação operacional. */
+    void scaleContent(com.projetok.studio.LiveRevision revision){
+        if(!scaleLaboratory||content!=null||!sessions.isEmpty()||tick!=0)throw new IllegalStateException("Bootstrap SCALE inválido");
+        if(revision.bundle().scenes().enemies().size()+revision.bundle().scenes().npcs().size()>6)throw new IllegalArgumentException("Conteúdo SCALE excedido");
+        content=revision;geometry=revision.geometry().get("forest");
+        encounter=SharedRpgEncounter.scaleLaboratory(revision.geometry(),revision.bundle().scenes().enemies(),SharedRpgEncounter.RewardPolicy.DISABLED,CONTENT_ENEMY_MIN_HP,capacity);
+        encounter.captureScaleEvents(scaleEvents);scaleEvents.routeRegions(this::region);
+    }
+    /** Captura regional plana, com ficha privada real, sem materializar State legado ou consultar sockets. */
+    ScaleCutCodec.State scaleState(int id){
+        if(!scaleLaboratory||content==null)throw new IllegalStateException("Contexto SCALE sem conteúdo");var self=sessions.get(id);if(self==null)throw new IllegalArgumentException();
+        String region=region(id);var actors=new ArrayList<ScaleCutCodec.Actor>();var roster=new ArrayList<ScaleCutCodec.Roster>();
+        for(var entry:sessions.entrySet())if(region(entry.getKey()).equals(region)){
+            var s=entry.getValue();var v=s.world.networkState();int participant=entry.getKey();
+            actors.add(new ScaleCutCodec.Actor(participant,s.laboratoryGeneration,0,v.identity().name(),v.x(),v.y(),v.hp(),v.maxHp(),s.world.normalizedEnergy(),v.coins(),false,s.fx,s.fy,s.world.attackRemaining()>0?1:0));
+            roster.add(new ScaleCutCodec.Roster(participant,participant,s.laboratoryGeneration));
+        }
+        var generations=encounter.scaleActorGenerations();
+        for(var e:encounter.enemies(region,tick))actors.add(new ScaleCutCodec.Actor(1_000_000+e.id(),generations.get(e.id()),1,e.name(),e.x(),e.y(),e.hp(),e.maxHp(),0,0,true,1,0,e.state().equals("PREPARE")||e.state().equals("ATTACK")?1:0));
+        var npcs=self.world.networkNpcs();for(int i=0;i<npcs.size();i++){var npc=npcs.get(i);actors.add(new ScaleCutCodec.Actor(2_000_001+i,1,2,npc.name(),npc.x(),npc.y(),1,1,0,0,true,1,0,0));}
+        actors.sort(Comparator.comparingInt(ScaleCutCodec.Actor::id));
+        var progress=self.world.progressView();var ability=self.world.abilityView();
+        var sheet=new GameplayProtocol.Sheet(self.world.inventory().snapshot(),self.world.equippedItems(),new GameplayProtocol.Progress(progress.xp(),progress.level(),progress.nextLevelXp(),progress.attack(),progress.defense(),progress.domain()),new GameplayProtocol.Abilities(ability.attackTicks(),ability.shunpoTicks(),ability.potionTicks(),ability.basicRange()),self.world.networkMessage());
+        var skill=skills.state(id);var stateK=new ScaleCutCodec.Skills(contentHash(),tick,skill.cooldowns(),skill.sentryShots(),skill.windCheckpoint());
+        var read=skills.readLifecycle();if(read.status()!=RpgSkillEngine.LifecycleStatus.READY)throw new IllegalStateException("Captura SCALE indisponível");
+        var active=read.active().stream().filter(e->e.region().equals(region)).sorted(Comparator.comparingInt(e->e.identity().participant())).map(e->new ScaleCutCodec.Active(e.identity().participant(),e.identity().generation(),e.identity().execution(),e.center().x(),e.center().y(),e.startTick(),e.deadlineTick(),e.sampleTick(),scaleEvents.activeFrontier(e.identity()))).toList();
+        var quests=self.world.authoredQuestViews().stream().map(q->new Protocol.QuestProgress(q.id(),q.state().name(),q.progress(),q.required())).sorted(Comparator.comparing(Protocol.QuestProgress::id)).toList();
+        return new ScaleCutCodec.State(actors,appearancesFor(id),quests,sheet,stateK,roster,active);
+    }
+    record ScaleEnergy(long tick,long sequence,int trained,int current,int maximum,int regeneration) { }
+    /** Consulta privada com relógio SCALE, preservando os valores do motor sem usar o teto legado de tick. */
+    ScaleEnergy scaleEnergy(int id,long sequence){
+        if(!scaleLaboratory)throw new IllegalStateException("Consulta exclusiva SCALE");var s=sessions.get(id);if(s==null)throw new IllegalArgumentException("Sessão ausente");
+        s.world.manualAttributes();int trained=s.world.trainedEnergy();return new ScaleEnergy(tick,sequence,trained,s.world.networkState().stamina(),s.world.maximumEnergy(),com.projetok.domain.combat.EnergyRules.regenerationPermille(trained));
+    }
+    record LaboratoryParticipant(int id,int seat,long generation,RpgWorld.NetworkState state,RpgSkillEngine.State skills,int enemyTarget,int allyTarget){}
+    record LaboratoryObservation(long tick,List<LaboratoryParticipant> participants,List<EnemyService.View> enemies,
+            long combatEventsEmitted,long skillEventsEmitted,int combatWindowSize,int skillWindowSize){
+        LaboratoryObservation {participants=List.copyOf(participants);enemies=List.copyOf(enemies);}
+    }
+    /** Cópia sem caps wire: nunca chama State/SessionState nem publica eventos parciais. */
+    LaboratoryObservation observeLaboratory(){
+        if(!scaleLaboratory)throw new IllegalStateException("Observação exclusiva do laboratório");
+        var participants=sessions.entrySet().stream().map(e->{var s=e.getValue();return new LaboratoryParticipant(
+                e.getKey(),s.seat,s.laboratoryGeneration,s.world.networkState(),skills.state(e.getKey()),s.target,s.allyTarget);}).toList();
+        return new LaboratoryObservation(tick,participants,encounter.enemies(tick),encounter.emittedEvents(),
+                skills.emittedEvents(),encounter.events().size(),skills.events().size());
     }
     public void enableRevisions(com.projetok.studio.LiveRevision initial){enableRevisions(initial,initial.bundle().assets());}
     /** Inicia o mundo multiplayer com mobs resistentes; offline e Coop conservam a vida do catálogo. */
     public void enableRevisions(com.projetok.studio.LiveRevision initial,com.projetok.studio.AssetCatalog.Result assets){
+        if(scaleLaboratory)throw new IllegalStateException("Bootstrap SCALE ainda sem contrato wire");
         if(!sessions.isEmpty()||encounter==null)throw new IllegalStateException("Habilite antes de iniciar");
         content=initial;geometry=initial.geometry().get("forest");
-        encounter=new SharedRpgEncounter(initial.geometry(),initial.bundle().scenes().enemies(),SharedRpgEncounter.RewardPolicy.SYNTHETIC_PARTICIPANTS,CONTENT_ENEMY_MIN_HP);
+        encounter=new SharedRpgEncounter(initial.geometry(),initial.bundle().scenes().enemies(),SharedRpgEncounter.RewardPolicy.SYNTHETIC_PARTICIPANTS,CONTENT_ENEMY_MIN_HP,capacity);
         revisions=new RevisionCoordinator(this,initial,assets);
     }
     public String admissionFailure(){return supportsContent()?"Revisao exige cliente V4 ou V5, personagem invalido, publicacao em andamento ou sessao cheia":"Servidor cheio";}
-    public void closed(){if(revisions!=null)revisions.shutdown();}
+    public void closed(){
+        if(revisions!=null)revisions.shutdown();
+        if(scaleLaboratory){laboratoryClosed=true;frozen=true;for(int id:List.copyOf(sessions.keySet()))leave(id);scaleEvents.close();}
+    }
     public RevisionCoordinator revisions(){return revisions;}
     public boolean supportsContent(){return revisions!=null;}
     public boolean supportsCharacterCreation(){return supportsContent();}
     public boolean join(int id,String name,int application){if(Protocol.supportsCharacterApplication(application))return false;if(revisions!=null&&!revisions.admit(id,application))return false;boolean ok=join(id,name);if(!ok&&revisions!=null)revisions.depart(id);if(ok)sessions.get(id).application=application;return ok;}
     /** Valida toda a escolha antes de reservar revisao ou criar um ator no mundo. */
     public boolean join(int id,SessionCharacterSelection selection,int application){
+        if(scaleLaboratory)return false;
         if(application==PresentationProtocol.APPLICATION&&!supportsPresentationProtocol())return false;
         if(!Protocol.supportsCharacterApplication(application)||!supportsCharacterCreation()||selection==null)return false;
-        if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=2)return false;
+        if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=capacity.admittedPlayers())return false;
         var appearance=selection.cosmetics();
         if(cosmetics==null&&!appearance.equals(CosmeticCatalog.Selection.none()))return false;
         if(cosmetics!=null)try{cosmetics.validate(appearance);}catch(IllegalArgumentException invalid){return false;}
@@ -328,24 +449,37 @@ public final class RpgSessionWorld implements SessionSimulation {
     public boolean appearance(int id,Protocol.AppearanceRequest request){refreshPresentation();var s=sessions.get(id);if(frozen||cosmetics==null||s==null||request.sequence()<=s.sequence)return false;if(s.commandTick!=tick){s.commandTick=tick;s.commands=0;}if(++s.commands>8)return false;var selection=new CosmeticCatalog.Selection(request.hair(),request.clothing());if(Protocol.supportsCharacterApplication(s.application)&&"reaper".equals(race(id))&&!Protocol.compatibleReaperCosmetics(selection))return false;try{cosmetics.validate(selection);}catch(IllegalArgumentException e){return false;}s.sequence=request.sequence();s.appearance=selection;return true;}
     public List<Protocol.Appearance> appearances(){return sessions.entrySet().stream().map(e->new Protocol.Appearance(e.getKey(),race(e.getKey()),e.getValue().appearance.hair(),e.getValue().appearance.clothing())).toList();}
     public boolean join(int id,String name){
+        if(scaleLaboratory)return false;
         return joinCharacter(id,name,null,CosmeticCatalog.Selection.none());
     }
     private boolean joinCharacter(int id,String name,String selectedRace,CosmeticCatalog.Selection appearance){
-        new Protocol.Hello(1,name);if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=2)return false;
-        int seat=sessions.values().stream().anyMatch(s->s.seat==0)?1:0;var race=CharacterRaces.get(selectedRace==null?races.get(seat):selectedRace);var spawn=content==null?new Position(140,seat==0?300:410):content.bundle().scenes().maps().get("forest").spawn();if(content!=null&&seat==1&&spawn.y()+110<=622)spawn=new Position(spawn.x(),spawn.y()+110);
+        new Protocol.Hello(1,name);if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=participantLimit)return false;
+        int seat=availableSeat();var race=CharacterRaces.get(selectedRace==null?races.get(seat):selectedRace);var spawn=content==null?new Position(140,seat==0?300:410):content.bundle().scenes().maps().get("forest").spawn();if(content!=null&&seat==1&&spawn.y()+110<=622)spawn=new Position(spawn.x(),spawn.y()+110);
         String region=encounter==null?"village":"forest";
         var spawnBodies=new ArrayList<CollisionService.Body>();
         for(var entry:sessions.entrySet())if(region(entry.getKey()).equals(region)&&entry.getValue().world.networkState().hp()>0&&!entry.getValue().world.skillIntangible())spawnBodies.add(CollisionService.Body.block(entry.getValue().proxy,playerRadius()));
         if(encounter!=null)for(var enemy:encounter.enemies(tick))if(enemy.hp()>0)spawnBodies.add(new CollisionService.Body(new GameEntity(enemy.id(),enemy.name(),new Position(enemy.x(),enemy.y())){},19));
         var spawnSpace=com.projetok.domain.movement.RpgCollisionProfile.scenery(new CollisionService.Space(960,640,geometry.obstacles(),spawnBodies),content==null?com.projetok.domain.movement.SessionCollisionProfile.DEFAULT:content.profile());var probe=new GameEntity(id,name,spawn){};
-        Position safe=null;for(float offset:new float[]{0,40,-40,80,-80})if(new CollisionService().isFree(probe,spawn.x()+offset,spawn.y(),playerRadius(),spawnSpace)){safe=new Position(spawn.x()+offset,spawn.y());break;}
+        Position safe=null;
+        if(scaleLaboratory)safe=ScaleSpawnSearch.find(probe,spawn,playerRadius(),spawnSpace);
+        else for(float offset:new float[]{0,40,-40,80,-80})if(new CollisionService().isFree(probe,spawn.x()+offset,spawn.y(),playerRadius(),spawnSpace)){safe=new Position(spawn.x()+offset,spawn.y());break;}
         if(safe==null)return false;spawn=safe;
         var maps=encounter==null?Map.of(region,new RpgSceneSet.Geometry(geometry,spawn)):Map.of("forest",new RpgSceneSet.Geometry(geometry,spawn),"village",new RpgSceneSet.Geometry(geometry,new Position(140,320)));
         var scenes=new RpgSceneSet(region,maps,Map.of(),encounter==null?Map.of():Map.of("elder","village|190|320"),Map.of(),encounter==null?Map.of():Map.of("to_village","forest|140|300|village|140|320","to_forest","village|140|320|forest|140|300"));
         var identity=new CharacterIdentity(UUID.nameUUIDFromBytes((instance+":"+id).getBytes(java.nio.charset.StandardCharsets.UTF_8)),name,race.id(),"azure","village",race.hp(),race.attack());if(content!=null){var authored=content.bundle().scenes();var adjusted=new TreeMap<>(authored.maps());adjusted.put("forest",new RpgSceneSet.Geometry(adjusted.get("forest").space(),spawn));scenes=new RpgSceneSet("forest",adjusted,authored.enemies(),authored.npcs(),authored.objects(),authored.portals());}var world=encounter==null?new RpgWorld(identity,scenes):new RpgWorld(identity,scenes,questBook());if(content==null)world.useNetworkFootprint();else world.configureSyntheticCollision(content.profile());var proxy=new GameEntity(id,name,spawn){};
         if(encounter!=null){encounter.join(id,world);world.awardExperience(RpgProgression.builtin().threshold(syntheticLevel));}var session=new Session(world,proxy,seat);session.appearance=appearance;sessions.put(id,session);refreshPresentation();return true;
     }
-    public void leave(int id){skills.remove(id);if(presentation!=null)presentation.depart(id,skills);if(revisions!=null)revisions.depart(id);var s=sessions.remove(id);if(s!=null&&encounter!=null)encounter.leave(s.world);}
+    /** Menor assento livre; saída e revisão preservam o vínculo dos demais participantes. */
+    private int availableSeat(){
+        var occupied=new java.util.BitSet(participantLimit);
+        sessions.values().forEach(s->occupied.set(s.seat));
+        int seat=occupied.nextClearBit(0);
+        if(seat>=participantLimit)throw new IllegalStateException("Sem assento livre");
+        return seat;
+    }
+    /** Capacidade de startup compartilhada com transporte e encontro. */
+    @Override public com.projetok.domain.network.SessionCapacity capacity(){return capacity;}
+    public void leave(int id){skills.remove(id);if(presentation!=null)presentation.depart(id,skills);if(revisions!=null)revisions.depart(id);var s=sessions.remove(id);if(s!=null&&encounter!=null)encounter.leave(s.world);if(scaleEvents!=null&&s!=null){skills.releaseExecution(s.laboratoryBinding);scaleEvents.unbind(id);}}
     private static QuestBook questBook(){try(var in=RpgSessionWorld.class.getResourceAsStream("/rpg/corujao-v.sgquest")){if(in==null)throw new IllegalStateException("Missao ausente");return QuestDocuments.decode(in.readAllBytes());}catch(java.io.IOException e){throw new IllegalStateException(e);}}
     /** Executada somente pela capacidade administrativa na thread proprietária do servidor. */
     boolean visitEditorRegion(int id,String destination){
@@ -444,7 +578,7 @@ public final class RpgSessionWorld implements SessionSimulation {
     }
     /** Metadado da raça atribuído pelo servidor; não representa autenticação ou domínio escolhido. */
     public String race(int id){var s=sessions.get(id);if(s==null)throw new IllegalArgumentException("Sessão ausente");return s.world.networkState().identity().race();}
-    public Protocol.State snapshot(){var actors=new ArrayList<Protocol.Actor>();sessions.forEach((id,s)->{var v=s.world.networkState();actors.add(new Protocol.Actor(id,v.identity().name(),v.x(),v.y(),v.hp(),v.maxHp(),s.world.normalizedEnergy(),v.coins(),false,s.fx,s.fy,s.world.attackRemaining()>0?1:0));});return new Protocol.State(tick,actors);}
+    public Protocol.State snapshot(){if(scaleLaboratory)throw new IllegalStateException("Laboratório SCALE não produz DTO legado");var actors=new ArrayList<Protocol.Actor>();sessions.forEach((id,s)->{var v=s.world.networkState();actors.add(new Protocol.Actor(id,v.identity().name(),v.x(),v.y(),v.hp(),v.maxHp(),s.world.normalizedEnergy(),v.coins(),false,s.fx,s.fy,s.world.attackRemaining()>0?1:0));});return new Protocol.State(tick,actors);}
     public UUID sessionIdentity(int id){return sessions.get(id).world.networkState().identity().id();}
     public Protocol.State snapshotFor(int id){if(!sessions.containsKey(id))return new Protocol.State(tick,List.of());return new Protocol.State(tick,snapshot().actors().stream().filter(a->region(a.id()).equals(region(id))).toList());}
     public List<Protocol.Appearance> appearancesFor(int id){if(!sessions.containsKey(id))return List.of();return appearances().stream().filter(a->region(a.id()).equals(region(id))).toList();}

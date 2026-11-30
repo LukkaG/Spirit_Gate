@@ -2,6 +2,10 @@ package com.projetok.multiplayer;
 
 /** Backend de sessão: somente a thread proprietária do servidor invoca seus métodos. */
 public interface SessionSimulation {
+    /** Laboratórios internos recusam conexão ao transporte antes de produzir qualquer DTO legado. */
+    default boolean operationalTransportAllowed(){return true;}
+    /** Contrato imutável lido no startup; backends históricos conservam o padrão dois. */
+    default com.projetok.domain.network.SessionCapacity capacity(){return com.projetok.domain.network.SessionCapacity.DEFAULT;}
     boolean join(int id,String name);
     void leave(int id);
     default boolean join(int id,String name,int application){return join(id,name);}

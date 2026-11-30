@@ -19,6 +19,12 @@ import java.util.*;
 /** Simulacao experimental transitoria. Nunca importa ou escreve saves offline. */
 public final class CoopWorld implements SessionSimulation {
     public static final int BOSS_ID=900_000_001;
+    private final com.projetok.domain.network.SessionCapacity capacity;
+    /** Preserva a configuração histórica do Coop. */
+    public CoopWorld(){this(com.projetok.domain.network.SessionCapacity.DEFAULT);}
+    /** Planejamento SCALE não amplia o encontro Coop. */
+    public CoopWorld(com.projetok.domain.network.SessionCapacity capacity){this.capacity=Objects.requireNonNull(capacity);}
+    @Override public com.projetok.domain.network.SessionCapacity capacity(){return capacity;}
     final class Session {
         final Player player;long sequence,inputTick,commandTick=-1,attackReady;int commands,coins,damage;float dx,dy,fx=1,fy;
         final LightningStepService dash;final CryostasisService cryo;
@@ -35,7 +41,7 @@ public final class CoopWorld implements SessionSimulation {
     private long tick;
     private long bossAttackReady;private boolean rewarded;
     public boolean join(int id,String name){
-        new Protocol.Hello(1,name);if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=2)return false;
+        new Protocol.Hello(1,name);if(id<1||id>1_000_000||sessions.containsKey(id)||sessions.size()>=capacity.admittedPlayers())return false;
         Position spawn=new Position(140,sessions.values().stream().anyMatch(s->s.player.getPosition().y()<350)?410:300);
         var player=new PlayerFactory(new VitalityService()).create(id,name,new PlayerArchetype(RaceRegistry.withDefaults().get("human"),30,8,14,null,null),spawn,new PlayerConnection(){public void send(Object ignored){}public void disconnect(){}});
         if(!collisions.isFree(player,spawn.x(),spawn.y(),18,space()))return false;sessions.put(id,new Session(player));return true;
