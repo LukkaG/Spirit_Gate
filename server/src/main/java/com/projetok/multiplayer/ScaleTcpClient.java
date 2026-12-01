@@ -23,6 +23,7 @@ public final class ScaleTcpClient implements AutoCloseable {
     private long transaction,bootstrapDeadline;
     private boolean resumed,eventReceipts=true,terminalReceipts=true;
     private boolean discardEventPages;
+    private boolean discardPresentation;
     private long bytesRead,bytesWritten;
     private int idleMillis=2000;
     private long receiptDelay,receiptDue,pongDue;
@@ -112,6 +113,7 @@ public final class ScaleTcpClient implements AutoCloseable {
             throw new AdmissionRefused(((Number)refusal.fields().get(0)).intValue());
         }
         check(consumer!=null);
+        if(discardPresentation&&opcode==35){ScaleProtocol.decodePart(body,contract,destination);return;}
         if(opcode==50){
             var control=ScaleProtocol.decodeControl(body,contract,destination);var fields=control.fields();int kind=((Number)fields.get(0)).intValue(),index=((Number)fields.get(3)).intValue();long tx=((Number)fields.get(1)).longValue();byte[] bytes=(byte[])fields.get(4);
             if(kind==0){check(transfer==null&&index>0&&index<=4*1024*1024);transaction=tx;transfer=new byte[index];received=0;}
@@ -159,6 +161,8 @@ public final class ScaleTcpClient implements AutoCloseable {
         if(!resumed)throw new IllegalStateException("Bootstrap SCALE pendente");
         discardEventPages=true;
     }
+    /** Perfil R da 005.4: leitura validada, sem aplicar ou confirmar apresentação e páginas. */
+    void readWithoutApplying(){discardEventPages();discardPresentation=true;}
     public ScaleProtocol.Contract contract(){return contract;}
     public ScaleProtocol.Destination destination(){return destination;}
     public boolean resumed(){return resumed;}

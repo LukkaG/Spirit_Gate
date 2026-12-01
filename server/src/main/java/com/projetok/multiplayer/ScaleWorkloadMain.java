@@ -19,6 +19,8 @@ public final class ScaleWorkloadMain {
             var input=new BufferedReader(new InputStreamReader(System.in));
             String command;
             while((command=input.readLine())!=null){
+                if(command.equals("CLOCK")){emit(json(Map.of("serverNs",System.nanoTime())));continue;}
+                if(command.equals("OBSERVE")){emit(json(server.observation.snapshot()));continue;}
                 if(command.equals("STOP")){
                     server.close();
                     if(args.length>0)emit(json(sample(server,start)));
@@ -86,6 +88,8 @@ public final class ScaleWorkloadMain {
         result.put("heapUsedBytes",memory.getUsed());
         result.put("heapCommittedBytes",memory.getCommitted());
         result.put("threads",ManagementFactory.getThreadMXBean().getThreadCount());
+        result.put("threadIdentities",Thread.getAllStackTraces().keySet().stream()
+                .filter(t->t.getName().startsWith("scale-")).map(t->t.getId()+":"+t.getName()).sorted().toList());
         result.put("jvmUptimeMillis",ManagementFactory.getRuntimeMXBean().getUptime());
         result.put("gcCollections",ManagementFactory.getGarbageCollectorMXBeans().stream().mapToLong(gc->Math.max(0,gc.getCollectionCount())).sum());
         result.put("gcMillis",ManagementFactory.getGarbageCollectorMXBeans().stream().mapToLong(gc->Math.max(0,gc.getCollectionTime())).sum());
@@ -104,6 +108,12 @@ public final class ScaleWorkloadMain {
             status.filter(line->line.startsWith("VmRSS:")).findFirst().ifPresent(line->
                     result.put("processRssBytes",1024L*Long.parseLong(line.trim().split("\\s+")[1])));
             result.put("processDescriptorsSampled",descriptors.count());
+            try(var sockets=java.nio.file.Files.list(proc.resolve("fd"))){
+                var identities=new ArrayList<String>();
+                for(var fd:sockets.toList())try{var link=java.nio.file.Files.readSymbolicLink(fd).toString();if(link.startsWith("socket:"))identities.add(link);}
+                catch(java.nio.file.NoSuchFileException ended){/* Descritor encerrado durante a amostragem. */}
+                Collections.sort(identities);result.put("socketIdentities",identities);
+            }
             for(var task:tasks.toList()){
                 try{
                     if(!java.nio.file.Files.readString(task.resolve("comm")).trim().equals("scale-owner"))continue;

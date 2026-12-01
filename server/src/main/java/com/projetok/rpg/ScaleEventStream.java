@@ -105,6 +105,8 @@ public final class ScaleEventStream implements AutoCloseable {
     public boolean destined(Consumer token,Entry entry){requireOwner();var c=cursor(token);if(c==null||!eventRegions.containsKey(entry.sequence()))throw new IllegalArgumentException();return eligible(c,eventRegions.get(entry.sequence()));}
     public long activeFrontier(RpgSkillEngine.ExecutionIdentity execution){requireOwner();return activeFrontiers.getOrDefault(execution,0L);}
     public record Delivery(long acknowledged,long head,long first,int terminals,int announced,long remainingMillis,boolean sealed) { }
+    /** Leitura diagnóstica do início absoluto da dívida, sem renovar ou expirar recuperação. */
+    public long diagnosticRecoveryStart(Consumer token){requireOwner();var c=cursor(token);return c!=null&&c.recovering?c.started:0;}
     public Delivery delivery(Consumer token){requireOwner();expireRecoveries();var c=cursor(token);if(c==null)return null;
         long remaining=c.recovering?Math.max(0,RECOVERY_NANOS-(clock.getAsLong()-c.started)):RECOVERY_NANOS;
         return new Delivery(c.ack,head(c),first(),pendingTerminals(token),announced(c).size(),Math.min(5000,(remaining+999999)/1000000),c.ceiling!=Long.MAX_VALUE);}

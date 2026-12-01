@@ -35,6 +35,13 @@ class PrivatePreparationTest(unittest.TestCase):
             self.assertEqual("Allow", policy["rulesInOrder"][0]["action"])
             self.assertEqual("Block", policy["rulesInOrder"][1]["action"])
             self.assertEqual("all_including_missing", policy["rulesInOrder"][1]["identities"])
+            review = policy['privateApplicationReview']
+            self.assertTrue(review['requireMfaAtIdentityProvider'])
+            self.assertEqual(self.config['identities'], review['allowOnlyIdentities'])
+            self.assertTrue(review['denyOtherDestinationsAndPorts'])
+            self.assertFalse(review['homeLanSshDatabaseAllowed'])
+            self.assertFalse(review['ipv6RoutesAllowed'])
+            self.assertIn('stop_connector_and_game_for_immediate_revocation', review['revocation'])
             startup = (destination / "start-authorized.sh").read_text(encoding="utf-8")
             self.assertNotIn(b"\r", (destination / "start-authorized.sh").read_bytes())
             self.assertLess(startup.index("ORIGIN_VERIFIED"), startup.index("cloudflared tunnel --metrics"))

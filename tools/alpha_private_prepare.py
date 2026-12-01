@@ -48,6 +48,16 @@ def prepare(config: dict, destination: Path) -> None:
     policies = {
         "status": "PROPOSTA_OFFLINE_NAO_APLICADA", "route": c["route"],
         "splitTunnelsInclude": [c["route"]], "gatewayTcpProxyRequired": True,
+        "privateApplicationReview": {
+            "destination": c["route"], "tcpPort": 54557,
+            "allowOnlyIdentities": c["identities"], "requireMfaAtIdentityProvider": True,
+            "denyUnlistedIdentitiesIncludingMissing": True,
+            "denyOtherDestinationsAndPorts": True, "publicHostname": None,
+            "ipv6RoutesAllowed": False, "homeLanSshDatabaseAllowed": False,
+            "revocation": ["remove_identity_allow", "revoke_device_and_sessions",
+                           "stop_connector_and_game_for_immediate_revocation", "verify_new_and_existing_flows"],
+            "activationBlockedUntil": ["C1.1", "C2_negative_tests", "explicit_infrastructure_authorization"],
+        },
         "rulesInOrder": [
             {"action": "Allow", "identities": c["identities"], "destination": c["route"], "protocol": "TCP", "port": 54557},
             {"action": "Block", "destinations": [str(n) for n in PRIVATE], "identities": "all_including_missing", "protocols": "all"},

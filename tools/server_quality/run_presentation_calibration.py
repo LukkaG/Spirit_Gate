@@ -9,9 +9,11 @@ import math
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import time
+from scale_acceptance import loaded_provenance
 
 ROOT = Path(__file__).resolve().parents[2]
 BEFORE = ROOT / ".task-checkpoints/ALPHA-002-B14-20261123/before"
@@ -114,7 +116,28 @@ def run(argv: list[str], cwd: Path, log: Path, timeout: int) -> None:
         raise RuntimeError(f"Processo falhou ({result.returncode}): {log}")
 
 
-def prepare(output: Path, version: str, harness_sources: dict[str, bytes]) -> tuple[Path, str]:
+def shared_resource_hashes(folder: Path) -> dict:
+    """Valida a cópia isolada contra o inventário original; não exclui assets do checkout."""
+    folder = folder.resolve(strict=True)
+    if not folder.is_relative_to(ROOT / '.task-checkpoints'):
+        raise ValueError('Recursos comuns devem estar em cópia isolada no workspace')
+    recorded = json.loads((BEFORE / 'sha256.json').read_text(encoding='utf-8-sig'))
+    prefix = 'server/src/main/resources/'
+    expected = {p.removeprefix(prefix): h for p, h in recorded.items() if p.startswith(prefix)}
+    actual = {}
+    for path in folder.rglob('*'):
+        if path.is_symlink():
+            raise ValueError('Link em recursos comuns')
+        if path.is_file():
+            actual[path.relative_to(folder).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if not expected or actual != expected:
+        raise ValueError('Recursos comuns incompletos, adicionais ou divergentes')
+    return actual
+
+
+def prepare(output: Path, version: str, harness_sources: dict[str, bytes],
+            historical_sources: Path | None = None, shared_resources: Path | None = None,
+            temporal: bool = False) -> tuple[Path, str]:
     """Copia fontes e injeta sondas iguais em pontos textuais conferidos das duas versões."""
     project = output / version
     sources = project / "src"
@@ -123,7 +146,9 @@ def prepare(output: Path, version: str, harness_sources: dict[str, bytes]) -> tu
         if path.is_symlink() or path.is_junction():
             raise RuntimeError(f"Link não permitido: {path}")
     shutil.copytree(source_root, sources)
-    resources = ROOT / "server/src/main/resources"
+    resources = shared_resources if shared_resources is not None else ROOT / "server/src/main/resources"
+    if shared_resources is not None:
+        shared_resource_hashes(shared_resources)
     if resources.exists():
         shutil.copytree(resources, project / "resources")
     else:
@@ -140,7 +165,8 @@ def prepare(output: Path, version: str, harness_sources: dict[str, bytes]) -> tu
             if not relative.startswith("server/src/main/java/"):
                 continue
             destination = sources / Path(relative).relative_to("server/src/main/java")
-            candidates = (ROOT / relative, BEFORE / destination.name, BEFORE_B2 / destination.name)
+            candidates = (ROOT / relative, BEFORE / destination.name, BEFORE_B2 / destination.name,
+                          *((historical_sources / relative,) if historical_sources is not None else ()))
             match = next((p for p in candidates if p.is_file()
                           and hashlib.sha256(p.read_bytes()).hexdigest() == expected), None)
             if match is None:
@@ -177,6 +203,16 @@ def prepare(output: Path, version: str, harness_sources: dict[str, bytes]) -> tu
     text = text.replace("peer.skillSnapshot=peer.skills?", "long probeCaptureStart=System.nanoTime();peer.skillSnapshot=peer.skills?")
     text = text.replace("world.snapshotFor(peer.id));peer.signal();", "world.snapshotFor(peer.id));PresentationLoadProbe.capture(peer.id,System.nanoTime()-probeCaptureStart);peer.signal();")
     text = text.replace("peer.channel.captureAndOffer(world,peer.id);", "long probeCaptureStart=System.nanoTime();peer.channel.captureAndOffer(world,peer.id);PresentationLoadProbe.capture(peer.id,System.nanoTime()-probeCaptureStart);")
+    if temporal:
+        expected_captures = 1 if version == 'reference-b13' else 2
+        if text.count('long probeCaptureStart=System.nanoTime();') != expected_captures:
+            raise RuntimeError('Âncoras de captura temporal ausentes/ambíguas')
+        text = text.replace('PresentationLoadProbe.started(tickStart,probeFuture.get());',
+                            'PresentationLoadProbe.started(tickStart,probeFuture.get());PresentationTemporalProbe.cycle();')
+        text = text.replace('long probeCaptureStart=System.nanoTime();',
+                            'PresentationTemporalProbe.begin();long probeCaptureStart=System.nanoTime();')
+        text = text.replace('PresentationLoadProbe.capture(peer.id,System.nanoTime()-probeCaptureStart);',
+                            'long probeCaptureEnd=System.nanoTime();PresentationTemporalProbe.finish(peer.id,probeCaptureStart,probeCaptureEnd);PresentationLoadProbe.capture(peer.id,probeCaptureEnd-probeCaptureStart);')
     queue_probe = """PresentationLoadProbe.phase("commands",commands.size());for(Peer probePeer:peers.values()){PresentationLoadProbe.phase("controls-peer"+probePeer.id,probePeer.controls.size());PresentationLoadProbe.phase("outgoing-peer"+probePeer.id,probePeer.outgoing.size());}world.step();state=world.snapshot();PresentationLoadProbe.workload(world,state.tick());"""
     if text.count("world.step();state=world.snapshot();") != 1:
         raise RuntimeError("Ponto de filas do owner ausente/ambíguo")
@@ -234,6 +270,9 @@ def prepare(output: Path, version: str, harness_sources: dict[str, bytes]) -> tu
     artifacts = {str(p.relative_to(project)): hashlib.sha256(p.read_bytes()).hexdigest()
                  for folder in (classes, project / "resources") for p in sorted(folder.rglob("*")) if p.is_file()}
     (project / "artifact-hashes.json").write_text(json.dumps(artifacts, indent=2), encoding="utf-8")
+    resource_hashes = {p.relative_to(project / 'resources').as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                       for p in (project / 'resources').rglob('*') if p.is_file()}
+    (project / 'shared-resource-hashes.json').write_text(json.dumps(resource_hashes, indent=2), encoding='utf-8')
     for folder in ("test-home", "test-logs"):
         (project / folder).mkdir()
     return project, os.pathsep.join((str(classes), str(project / "resources")))
@@ -262,7 +301,12 @@ def main() -> None:
                         help="Prepara/compila sem iniciar carga; --resume-prepared inicia a medição depois")
     parser.add_argument("--resume-prepared", action="store_true",
                         help="Usa somente saída PREPARED cujas fontes compiladas e opções são verificadas")
+    parser.add_argument('--historical-sources', type=Path, help='Fontes B1.3 recuperados e conferidos por hash')
+    parser.add_argument('--shared-resources', type=Path, help='Cópia comum exata dos recursos do inventário B1.4')
+    parser.add_argument('--temporal-diagnostic', action='store_true', help='Capturas/CPU/GC/JIT em JFR; diagnóstico separado, nunca benchmark de aceite')
     args = parser.parse_args()
+    if args.temporal_diagnostic and (args.soak or args.teardown or args.scheduler_only):
+        parser.error('Diagnóstico temporal não combina com soak/teardown/scheduler')
     if args.teardown and (args.soak or args.scheduler_only):parser.error("Teardown não combina soak/scheduler")
     if args.soak and (args.snapshot_hz != 30 or args.profile not in ("NP","PP") or args.scheduler_only):
         parser.error("Soak exige NP/PP a30Hz, sem scheduler-only")
@@ -283,11 +327,25 @@ def main() -> None:
     java = shutil.which("java")
     if not java or not shutil.which("javac"):
         raise RuntimeError("JDK existente não localizado")
+    java_version = subprocess.check_output([java, '-version'], stderr=subprocess.STDOUT, text=True)
+    if not re.search(r'version "17(?:[."+\-])', java_version):
+        raise RuntimeError('Calibração requer execução real em JVM17')
+    if args.historical_sources is not None:
+        args.historical_sources = args.historical_sources.resolve(strict=True)
+        if not args.historical_sources.is_relative_to(ROOT / '.task-checkpoints'):
+            raise ValueError('Fontes recuperados devem permanecer no workspace')
+    common_hashes = shared_resource_hashes(args.shared_resources) if args.shared_resources is not None else None
     versions = ("candidate",) if args.scheduler_only else ("reference-b13", "candidate")
     options = {"repetitions": args.repetitions, "schedulerOnly": args.scheduler_only,
                "snapshotHz": args.snapshot_hz, "sampleFormat": "csv-v2-instrumented", "profile": args.profile, "soak":args.soak,"forcedFullGcSeconds":6 if args.soak else 0,"teardown":args.teardown,
                "highResolutionTimer": args.high_resolution_timer, "includeApplication8": args.include_application8,
                "diagnosticCompletePairs": args.diagnostic_complete_pairs}
+    options['temporalDiagnostic'] = args.temporal_diagnostic
+    if args.temporal_diagnostic:
+        options['temporalInstrumentVersion'] = 'capture-cpu-bracket-v2'
+    options.update(historicalSources=str(args.historical_sources) if args.historical_sources else None,
+                   sharedResources=str(args.shared_resources.resolve()) if args.shared_resources else None,
+                   sharedResourceHashes=common_hashes)
     manifest = output / "summary.json"
     if args.resume_prepared:
         previous = json.loads(manifest.read_text(encoding="utf-8"))
@@ -312,7 +370,9 @@ def main() -> None:
         test_package = ROOT / "server/src/test/java" / PACKAGE
         harness_sources = {name: (test_package / name).read_bytes()
                            for name in ("PresentationLoadProbe.java", "PresentationCalibration.java")}
-        projects = {v: prepare(output, v, harness_sources) for v in versions}
+        if args.temporal_diagnostic:
+            harness_sources['PresentationTemporalProbe.java'] = (test_package / 'PresentationTemporalProbe.java').read_bytes()
+        projects = {v: prepare(output, v, harness_sources, args.historical_sources, args.shared_resources, args.temporal_diagnostic) for v in versions}
     summary = {"phase": "scheduler-only-30Hz" if args.scheduler_only else f"calibration-{args.profile}-{args.snapshot_hz}Hz",
                "reference": "no game/socket" if args.scheduler_only else "B1.3 before B1.4, not pre-B1 baseline",
                "instrumentation": "source-copy-only, identical cycle probes; fixed arrays120000",
@@ -324,7 +384,7 @@ def main() -> None:
                "processScope": "one empty scheduled executor, no game or sockets" if args.scheduler_only else
                                "two loopback consumers and server in same JVM; L limits cuts to 2/s; R pauses application/ACK; P also pauses reads",
                "highResolutionTimer": args.high_resolution_timer, "options": options,
-               "diagnosticOnly": args.diagnostic_complete_pairs,
+               "diagnosticOnly": args.diagnostic_complete_pairs or args.temporal_diagnostic,
                "environment": {"system": platform.system(), "release": platform.release(),
                                "version": platform.version(), "machine": platform.machine(), "cpuCount": os.cpu_count()},
                "fullT30Campaign": False, "results": [], "state": "RUNNING", "startedUnix": time.time()}
@@ -346,6 +406,7 @@ def main() -> None:
             label = f"{version}-app{application}-{repetition + 1}"
             result_file = output / (label + ".json")
             argv = [java, "-Xms256m", "-Xmx256m", "-XX:+UseG1GC", "-Dfile.encoding=UTF-8",
+                    f"-Xlog:class+load=info:file={label}-classes-%p.log:uptimemillis,level,tags",
                     f"-Dspiritgate.probe.warmupSeconds={warmup_seconds}",f"-Dspiritgate.probe.measuredSeconds={measured_seconds}",
                     "-Djava.awt.headless=true", "-Dspiritgate.network.debug=false",
                     f"-Dspiritgate.network.snapshotHz={args.snapshot_hz}",
@@ -353,12 +414,21 @@ def main() -> None:
                     "-cp", classpath, "com.projetok.multiplayer.PresentationCalibration", str(application),
                     str(opt_in).lower(), str(result_file), args.profile]
             if args.soak:argv.insert(1,"-Dspiritgate.probe.fullGcSeconds=6")
+            if args.temporal_diagnostic:
+                argv.insert(1, f'-XX:StartFlightRecording=filename={output / (label+".jfr")},settings=profile,maxsize=64m,dumponexit=true')
             if args.teardown:argv.insert(1,"-Dspiritgate.probe.teardown=true")
             if args.high_resolution_timer:
                 argv.insert(1, "-XX:+ForceTimeHighResolution")
             print(f"Iniciando {label}: warmup10s + medição60s", flush=True)
             try:
                 run(argv, project, output / (label + ".log"), (600 if args.teardown else warmup_seconds+measured_seconds+30))
+                recorded = json.loads((project/'artifact-hashes.json').read_text(encoding='utf-8'))
+                expected_origins = {str(project/folder):{name.removeprefix(folder+'/'):digest
+                    for name,digest in recorded.items() if name.startswith(folder+'/')}
+                    for folder in ('classes','resources')}
+                required = ('com.projetok.multiplayer.PresentationCalibration',)
+                if not args.scheduler_only:required += ('com.projetok.multiplayer.LocalSimulationServer',)
+                origins = loaded_provenance(list(project.glob(label+'-classes-*.log')),classpath,expected_origins,required_main=required)
             except Exception as error:
                 summary["state"] = "PROCESS_FAILED"
                 summary["finishedUnix"] = time.time()
@@ -368,7 +438,7 @@ def main() -> None:
                 raise
             result = json.loads(result_file.read_text(encoding="utf-8"))
             if args.teardown:
-                summary["results"].append({"label":label,"command":argv,"result":result,"gateIssues":[]})
+                summary["results"].append({"label":label,"command":argv,"result":result,"gateIssues":[],"loadedProvenance":origins})
                 manifest.write_text(json.dumps(summary,indent=2),encoding="utf-8")
                 continue
             probe = result["probe"]
@@ -382,7 +452,8 @@ def main() -> None:
             if probe["maxConsecutiveLateCycles"] >= 3:
                 problems.append("três ciclos consecutivos com atraso >33.33ms")
             summary["results"].append({"label": label, "command": argv, "result": result,
-                                       "sampleFile": result_file.name + ".samples.csv", "metrics":metrics,"gateIssues": problems})
+                                       "sampleFile": result_file.name + ".samples.csv", "metrics":metrics,"gateIssues": problems,
+                                       "loadedProvenance":origins})
             gate_failed |= bool(problems)
             summary["state"] = "GATE_NOT_MET" if gate_failed else "RUNNING"
             if problems and not args.diagnostic_complete_pairs:

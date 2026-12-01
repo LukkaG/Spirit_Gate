@@ -6,18 +6,21 @@ import java.util.concurrent.atomic.*;
 
 /** Contadores preliminares finitos do laboratório; nenhuma escrita em arquivo ou rede no owner. */
 public final class ScaleMetrics {
+    private static final boolean ALIGNED=Boolean.getBoolean("spiritgate.scale.alignedHistogram");
     private static final class Timer {
         final LongAdder count=new LongAdder(),total=new LongAdder();final AtomicLong maximum=new AtomicLong();
         // Faixas logarítmicas com quatro subdivis?es por pot?ncia de dois, em ns.
-        final AtomicLongArray buckets=new AtomicLongArray(256);
+        final AtomicLongArray buckets=new AtomicLongArray(ALIGNED?253:256);
         void add(long nanos){
             int exponent=63-Long.numberOfLeadingZeros(Math.max(1,nanos));
             int subdivision=(int)(nanos>>>Math.max(0,exponent-2))&3;
-            buckets.incrementAndGet(4*exponent+subdivision);
+            buckets.incrementAndGet(ALIGNED?ScaleBoundaryHistogram.bucket(nanos):4*exponent+subdivision);
             count.increment();total.add(nanos);maximum.accumulateAndGet(nanos,Math::max);
         }
         Map<String,Object> snapshot(){var histogram=new ArrayList<Long>(buckets.length());
             for(int i=0;i<buckets.length();i++)histogram.add(buckets.get(i));
+            if(ALIGNED)return Map.of("count",count.sum(),"totalNs",total.sum(),"maxNs",maximum.get(),"histogram",histogram,
+                    "format",ScaleBoundaryHistogram.FORMAT,"edges",ScaleBoundaryHistogram.EDGES);
             return Map.of("count",count.sum(),"totalNs",total.sum(),"maxNs",maximum.get(),"histogram",histogram);}
     }
     private final Map<String,Timer> timers=new LinkedHashMap<>();

@@ -28,6 +28,7 @@ public final class ScaleTcpServer implements AutoCloseable {
         beforeRespawn=Objects.requireNonNull(hook);
     }
     private final ScaleMetrics metrics=new ScaleMetrics();
+    final ScaleObservation observation=new ScaleObservation();
     private final ScheduledExecutorService owner=Executors.newSingleThreadScheduledExecutor(r->daemon(r,"scale-owner"));
     private final ScheduledExecutorService watchdog=Executors.newSingleThreadScheduledExecutor(r->daemon(r,"scale-io-watchdog"));
     private final ConcurrentMap<Long,Peer> peers=new ConcurrentHashMap<>();
@@ -105,6 +106,11 @@ public final class ScaleTcpServer implements AutoCloseable {
             for(var peer:peers.values())if(!peer.closing.get()&&peer.consumer!=null){
                 var delivery=laboratory.events().delivery(peer.consumer);
                 if(delivery==null||laboratory.events().irrecoverable().contains(peer.consumer)){loss(peer);continue;}
+                if(ScaleObservation.ENABLED){
+                    observation.add("delivery",peer.contract,peer.destination,cycles,System.nanoTime(),laboratory.events().diagnosticRecoveryStart(peer.consumer),
+                            delivery.head()-delivery.acknowledged(),"");
+                    observation.add("receiptProgress",peer.contract,peer.destination,cycles,System.nanoTime(),0,delivery.acknowledged(),"");
+                }
                 if(peer.phase==Phase.DRAIN){
                     if(System.nanoTime()-peer.drainStarted>=5_000_000_000L){peer.end();continue;}
                     if(laboratory.events().seal(peer.consumer)&&rotate(peer))continue;
@@ -222,6 +228,7 @@ public final class ScaleTcpServer implements AutoCloseable {
         var h=new ScaleProtocol.Part(p.contract.identity(),cut,state.skills().tick(),laboratory.events().sequence(),p.contract.hash(),laboratory.world().region(p.id),1,0,0,0,1,1,p.destination,new byte[]{0});
         p.pending=new Cut(p.contract,h,state);
         long elapsed=System.nanoTime()-start;
+        if(ScaleObservation.ENABLED)observation.add("capture",p.contract,p.destination,cycles,start,elapsed,0,"");
         metrics.time("capture",elapsed);metrics.time(p.seat==0?"captureSeat0":"captureSeat1",elapsed);
         captureTotal+=elapsed;captureSeats|=1<<p.seat;p.signal();
     }
@@ -267,6 +274,7 @@ public final class ScaleTcpServer implements AutoCloseable {
         var losses=laboratory.events().losses();var lost=losses.stream().filter(l->l.consumer().equals(p.consumer)).findFirst().orElse(null);
         metrics.losses.increment();
         if(lost!=null)metrics.lossReason(lost.reason().name());
+        if(ScaleObservation.ENABLED)observation.add("loss",p.contract,p.destination,cycles,System.nanoTime(),0,0,lost==null?"UNKNOWN":lost.reason().name());
         int mask=0;for(var cause:laboratory.events().failures().keySet())mask|=1<<cause.ordinal();
         if(lost!=null){p.control(p.controlMessage(42,4,laboratory.events().firstAvailable(),lost.head(),lost.lostFrom(),lost.lostThrough(),mask,lost.consumer().nonce(),lost.acknowledged(),lost.head()-lost.acknowledged(),lost.terminals().size(),lost.announced().size(),0,lost.reason().ordinal()+1));
             p.control(p.controlMessage(49,lost.consumer().nonce(),8,lost.acknowledged(),lost.head(),lost.lostFrom(),lost.lostThrough(),lost.terminals().size(),lost.announced().size(),1));}
@@ -392,6 +400,7 @@ public final class ScaleTcpServer implements AutoCloseable {
                         int slot=seat;
                         long allocation=ScaleMetrics.allocated(),start=System.nanoTime();List<byte[]> frames=work.encode();
                         long codecTime=System.nanoTime()-start;metrics.time("codec",codecTime);
+                        if(ScaleObservation.ENABLED)observation.add("codec",contract,destination,0,start,codecTime,0,"");
                         if(slot>=0)metrics.time(slot==0?"codecSeat0":"codecSeat1",codecTime);
                         writeStarted=System.nanoTime();for(byte[] frame:frames){if((frame[1]&255)==51)pingSent=System.nanoTime();ScaleProtocol.writeFrame(output,frame);
                             if((frame[1]&255)==50){if((frame[50]&255)==2)contentEndWritten=true;else if((frame[50]&255)==4)contentActivateWritten=true;}}
