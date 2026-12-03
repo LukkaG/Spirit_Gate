@@ -7,11 +7,11 @@ import javax.swing.*;
 
 /** Retrato em pixel art composto com o atlas e a aparência da sessão. */
 final class NetworkPortrait extends JComponent {
-    private final LocalClient client;
+    private final ClientSession client;
     private final NetworkPlayerVisuals visuals;
     private final CosmeticCatalog catalog;
 
-    NetworkPortrait(LocalClient client,NetworkPlayerVisuals visuals,CosmeticCatalog catalog){
+    NetworkPortrait(ClientSession client,NetworkPlayerVisuals visuals,CosmeticCatalog catalog){
         this.client=client;
         this.visuals=visuals;
         this.catalog=catalog;
@@ -26,8 +26,9 @@ final class NetworkPortrait extends JComponent {
             GameHudStyle.panel(g,w,h,10);
             g.setColor(GameHudStyle.CYAN);
             g.drawOval(w/6,h*3/4,w*2/3,h/6);
-            var look=client.appearances().get(client.id());
-            var selected=client.characterSelection();
+            var view=client.view();
+            var look=view.appearances().get(view.id());
+            var selected=view.characterSelection();
             String race=look!=null?look.race():selected!=null?selected.race():"human";
             var selection=look!=null?new CosmeticCatalog.Selection(look.hair(),look.clothing()):
                 selected!=null?new CosmeticCatalog.Selection(selected.hair(),selected.clothing()):CosmeticCatalog.Selection.none();

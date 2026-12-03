@@ -5,22 +5,27 @@ console e registra as excecoes nao tratadas, a saida de erro e as falhas
 explicitamente integradas nos pontos centrais do jogo. Os arquivos sao locais;
 nao ha envio para servidor do Spirit Gate nem publicacao pelo launcher.
 
-## Atendimento automatico
+## Avisos e atendimento autorizado
 
 Na raiz do projeto, execute:
 
 ```powershell
 .\monitorar-erros.cmd
+.\monitorar-erros.cmd -AutorizarCodex
 .\monitorar-erros.cmd -Acao Status
 .\monitorar-erros.cmd -Acao Parar
 ```
 
-O primeiro comando inicia o monitor em segundo plano. Ele verifica novos erros
-a cada dois segundos, espera a escrita estabilizar e chama o Codex CLI ja
-instalado e autenticado para investigar, tentar a menor correcao permitida e
-testar. Cada atendimento grava uma resposta em `logs/analises/`. O monitor
-tambem importa os erros do Oracle Java Language Server vinculados a este
-workspace quando os logs locais do VS Code estao disponiveis.
+O atalho inicia em modo aviso e verifica os erros a cada dois segundos. Importa
+erros do Oracle Java Language Server vinculados ao workspace quando os logs do
+VS Code estão disponíveis. O atendimento exige `-AutorizarCodex` no atalho ou
+`--codex` no Python e grava as respostas em `logs/analises/`.
+
+O monitor identifica trechos com bytes idênticos por SHA-256, inclusive entre
+arquivos. Registra cada tentativa antes de executar. Cada assinatura tem uma
+tentativa inicial e até duas retentativas, com espera de 5 e 10 segundos após
+as falhas. O limite permanece após reinício. `retries_esgotados` permanece
+visível nas pendências em ambos os modos, com os TXT originais preservados.
 
 E necessario manter o computador ligado e o processo do monitor ativo, com
 acesso ao Codex. O processo e separado desta conversa; uma resposta aparece nos
@@ -43,15 +48,21 @@ monitor, aguarde a parada e inicie novamente. Tambem e possivel executar
 
 - `erros/`: relatorios originais; nao edite nem apague durante uma analise.
 - `analises/`: respostas do agente com diagnostico, alteracoes, testes e limites.
-- `monitor/estado.json`: posicoes/conteudos ja atendidos; falhas ficam para nova tentativa.
+- `monitor/estado.json`: posições por arquivo, assinaturas, resultados e tentativas persistidas.
 - `monitor/status.json`: ultimo estado observado do processo, inclusive seu PID.
 - `monitor/`: trava, cursores da IDE e saidas das chamadas ao Codex.
 
 Um atendimento registrado significa que o agente respondeu. A resposta e os
 testes determinam se houve correcao; a existencia de um arquivo de analise nao
-comprova que o erro foi resolvido ou homologado. Falhas de autenticacao, rede ou
-execucao do Codex permanecem pendentes e entram em nova tentativa com intervalo.
-Os arquivos gerados nestas tres pastas ficam fora do Git.
+comprova que o erro foi resolvido ou homologado. Os arquivos gerados nestas três
+pastas ficam fora do Git. O monitor recusa na inicialização um estado acima de
+4 MiB e preserva o arquivo para revisão. Preserve o estado ao reverter.
+
+O formato anterior mantém os offsets. Tentativas antigas só podem ser
+associadas ao trecho atual quando o prefixo processado confere, pois o formato
+anterior não gravava o hash do trecho tentado. Após interrupção entre receber a
+resposta e persistir o sucesso, o trecho pode ser atendido de novo dentro do
+mesmo limite de três chamadas.
 
 Os TXT Java sao divididos em partes de ate 4 MiB, sem exclusao automatica. O
 monitor aceita TXT de ate 16 MiB e envia trechos de ate 64 KiB por atendimento.

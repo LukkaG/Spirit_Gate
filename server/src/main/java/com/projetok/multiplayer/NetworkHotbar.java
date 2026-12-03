@@ -16,14 +16,14 @@ public final class NetworkHotbar extends JPanel {
     private final JComboBox<String> domains=new JComboBox<>();
     private final JLabel status=new JLabel("Aguardando habilidades");
     private final JButton choose=new JButton("Escolher domínio (nível 15)");
-    private final LocalClient client;
+    private final ClientSession client;
     private final NetworkSkillControls domainSkills;
     private GameHudStyle.Button[] skillSlots;
     private JComponent[] reserveSlots;
     private String[] keyNames={"SPACE","SHIFT","Q","1"};
     private float energy=1000;
     private boolean alive=true;
-    public void resources(Protocol.State snapshot,int self){var actor=snapshot==null?null:snapshot.actors().stream().filter(a->a.id()==self).findFirst().orElse(null);alive=actor!=null&&actor.hp()>0;var energyView=client.energyView();var profile=energyView.state();energy=actor==null||energyView.pending()?0:profile==null?actor.stamina():profile.currentFor(snapshot,self);}
+    public void resources(Protocol.State snapshot,int self){var actor=snapshot==null?null:snapshot.actors().stream().filter(a->a.id()==self).findFirst().orElse(null);alive=actor!=null&&actor.hp()>0;var energyView=client.view().energyView();var profile=energyView.state();energy=actor==null||energyView.pending()?0:profile==null?actor.stamina():profile.currentFor(snapshot,self);}
     public void shortcuts(java.util.Map<String,Integer> keys){keyNames=new String[]{java.awt.event.KeyEvent.getKeyText(keys.get("SPACE")),java.awt.event.KeyEvent.getKeyText(keys.get("SHIFT")),java.awt.event.KeyEvent.getKeyText(keys.get("Q")),java.awt.event.KeyEvent.getKeyText(keys.get("hotbar-use"))};
         if(domainSkills!=null)domainSkills.shortcuts(keys);
         if(skillSlots!=null)for(int i=0;i<4;i++)skillSlots[i].setToolTipText(selected.getItemAt(i)+" — "+keyNames[i]);}
@@ -70,7 +70,7 @@ public final class NetworkHotbar extends JPanel {
                 if(index<0)return;
                 String type=index==3?"Consumível":"Habilidade";
                 String cost=index==1||index==2?" · "+com.projetok.rpg.RpgWorld.SHUNPO_COST+" energia":" · sem custo de energia";
-                int agility=client.attributes()==null?0:client.attributes().agility();
+                int agility=client.view().attributes()==null?0:client.view().attributes().agility();
                 int basic=(int)Math.ceil(com.projetok.domain.combat.AttributeCombatRules.basicInterval(
                     com.projetok.rpg.RpgWorld.BASIC_ATTACK_TICKS,agility));
                 int cooldown=switch(index){case 0->basic;case 3->60;default->com.projetok.rpg.RpgWorld.SHUNPO_COOLDOWN;};
@@ -166,9 +166,14 @@ public final class NetworkHotbar extends JPanel {
         return (getWidth() - PREVIEW_SLOTS * size - (PREVIEW_SLOTS - 1) * PREVIEW_GAP) / 2;
     }
     public NetworkHotbar(LocalClient client) {
-        super(new FlowLayout(FlowLayout.LEFT,6,3));this.client=client;domainSkills=client.skillApplication()?new NetworkSkillControls(client):null;
+        this(LocalClientSession.of(client));
+    }
+
+    /** Usa a sess?o da montagem gr?fica. */
+    NetworkHotbar(ClientSession client) {
+        super(new FlowLayout(FlowLayout.LEFT,6,3));this.client=client;domainSkills=client.view().skillApplication()?new NetworkSkillControls(client):null;
         add(selected);var use=new JButton("Usar (1)");use.addActionListener(e->activate());add(use);
-        var domainNames=new java.util.LinkedHashMap<String,String>();if(client.characterSelection()!=null)Domains.forRace(client.characterSelection().race()).forEach(d->{domains.addItem(d.id());domainNames.put(d.id(),d.name());});domains.putClientProperty("spirit.labels",domainNames);
+        var domainNames=new java.util.LinkedHashMap<String,String>();if(client.view().characterSelection()!=null)Domains.forRace(client.view().characterSelection().race()).forEach(d->{domains.addItem(d.id());domainNames.put(d.id(),d.name());});domains.putClientProperty("spirit.labels",domainNames);
         add(domains);choose.addActionListener(e->{if(domains.getSelectedItem()!=null)client.gameplay(GameplayProtocol.Operation.CHOOSE_DOMAIN,(String)domains.getSelectedItem());});add(choose);add(status);
         setToolTipText(domainSkills==null?"Ataque: SPACE | Shunpo ofensivo: SHIFT | defensivo: Q":"SPACE: ataque | SHIFT/Q: Shunpo | F5–F9: técnicas do domínio");
     }
@@ -192,14 +197,14 @@ public final class NetworkHotbar extends JPanel {
         choose.setEnabled(p.level()>=15&&p.domain().equals("none"));
         status.setToolTipText("Shunpo custa 25 energia, recarga compartilhada de 3s. Alcance básico: "+a.basicRange()+". Domínio: "+p.domain());
         if(skillSlots!=null){
-            int agility=client.attributes()==null?0:client.attributes().agility();int basicTicks=(int)Math.ceil(com.projetok.domain.combat.AttributeCombatRules.basicInterval(com.projetok.rpg.RpgWorld.BASIC_ATTACK_TICKS,agility));
+            int agility=client.view().attributes()==null?0:client.view().attributes().agility();int basicTicks=(int)Math.ceil(com.projetok.domain.combat.AttributeCombatRules.basicInterval(com.projetok.rpg.RpgWorld.BASIC_ATTACK_TICKS,agility));
             int[] ticks={a.attackTicks(),a.shunpoTicks(),a.shunpoTicks(),a.potionTicks()};int[] totals={basicTicks,90,90,60};String[] keys=keyNames;
             for(int i=0;i<4;i++){boolean step=i==1||i==2,locked=step&&p.level()<20,low=step&&energy<250;int potions=sheet.inventory().entrySet().stream().filter(e->e.getKey().endsWith(":potion")).mapToInt(java.util.Map.Entry::getValue).sum();
                 if(modularDock&&i==3)skillSlots[i].quantity(potions);
-                var snapshot=client.snapshot();int selectedTarget=client.selectedTarget();var target=snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==selectedTarget&&actor.hp()>0).findFirst().orElse(null);var self=snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==client.id()).findFirst().orElse(null);
+                var snapshot=client.view().snapshot();int selectedTarget=client.view().selectedTarget();var target=snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==selectedTarget&&actor.hp()>0).findFirst().orElse(null);var self=snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==client.view().id()).findFirst().orElse(null);
                 boolean outOfRange=i==1&&target!=null&&self!=null&&Math.hypot(target.x()-self.x(),target.y()-self.y())>com.projetok.rpg.RpgWorld.SHUNPO_TARGET_RANGE;
                 boolean friendly=selectedTarget>0&&selectedTarget<=1_000_000&&(i==0||i==1);
-                boolean empty=i==3&&potions==0;skillSlots[i].setEnabled(!locked&&!low&&!empty&&!outOfRange&&!friendly&&ticks[i]==0&&client.connected()&&alive);
+                boolean empty=i==3&&potions==0;skillSlots[i].setEnabled(!locked&&!low&&!empty&&!outOfRange&&!friendly&&ticks[i]==0&&client.view().connected()&&alive);
                 String availability=friendly?"Alvo aliado: selecione um inimigo":locked?"Requer nível 20":low?"Requer 25 energia":outOfRange?"Alvo fora do alcance de "+com.projetok.rpg.RpgWorld.SHUNPO_TARGET_RANGE:empty?"Sem poções":ticks[i]>0?"Recarga "+seconds(ticks[i]):i==1&&target==null?"Avança "+com.projetok.rpg.RpgWorld.SHUNPO_FORWARD_DISTANCE+" na direção atual":"Pronto";
                 String tip=selected.getItemAt(i)+" — "+keys[i]+" — "+availability+(i==3?" — "+potions+" poções":"");skillSlots[i].setToolTipText(tip);skillSlots[i].getAccessibleContext().setAccessibleName(tip);
                 String key=keys[i].equalsIgnoreCase("SPACE")?"SPC":keys[i].equalsIgnoreCase("SHIFT")?"SHF":keys[i];

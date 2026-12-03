@@ -18,6 +18,7 @@ from coletar_erros_ide import collect
 
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_CHUNK_BYTES = 64 * 1024
+MAX_ATTEMPTS = 3
 
 
 def executar_cli(command: list[str], **kwargs) -> subprocess.CompletedProcess:
@@ -155,6 +156,10 @@ class Monitor:
                          if isinstance(entry.get("ultimo_atendimento"), dict)]
             self.last_result = max(delivered, key=lambda item: item.get("data", 0), default=None)
 
+        signatures = self.state.setdefault("signatures", {})
+        if not isinstance(signatures, dict) or any(not isinstance(item, dict) for item in signatures.values()):
+            raise ValueError("Assinaturas inválidas no estado do monitor.")
+
     def status(self, phase: str, pending: list, failures: list) -> None:
         """Publica heartbeat, PID e pendências sem declarar uma correção homologada."""
         self.pending, self.failures = pending, failures
@@ -212,7 +217,9 @@ class Monitor:
 
     def poll(self) -> tuple[list, list]:
         """Lê trechos estáveis, detecta reescrita e deixa falhas disponíveis para retry."""
-        pending, failures = [], []
+        pending, failures, ready = [], [], []
+        migrated = False
+        signatures = self.state["signatures"]
         try:
             collect(self.root)
         except (OSError, ValueError, RuntimeError) as error:
@@ -252,7 +259,9 @@ class Monitor:
                 start = entry.get("offset", 0)
                 if not isinstance(start, int) or start < 0:
                     raise ValueError("Checkpoint inválido; revise estado.json.")
-                if start > len(data) or hashlib.sha256(data[:start]).hexdigest() != entry.get("prefix", hashlib.sha256(b"").hexdigest()):
+                prefix_matches = start <= len(data) and hashlib.sha256(data[:start]).hexdigest() == entry.get(
+                    "prefix", hashlib.sha256(b"").hexdigest())
+                if not prefix_matches:
                     start = 0
                 if start == len(data):
                     continue
@@ -262,32 +271,90 @@ class Monitor:
                     if newline >= start:
                         end = newline + 1
                 chunk = data[start:end]
-                identity = (name, start, hashlib.sha256(chunk).hexdigest())
-                if not self.codex:
-                    pending.append({"arquivo": name, "estado": "aguardando_codex", "bytes_inicio": start})
-                    if identity not in self.notified:
-                        print(f"[Spirit Gate] Erro pendente: {path} (byte {start}).", flush=True)
-                        self.notified.add(identity)
+                digest = hashlib.sha256(chunk).hexdigest()
+                # Converte os contadores antigos antes de atender qualquer duplicata.
+                # O formato legado só identifica o arquivo e o prefixo processado.
+                if prefix_matches and entry.get("attempts"):
+                    saved = signatures.setdefault(digest, {})
+                    if "result" not in saved:
+                        saved["attempts"] = min(MAX_ATTEMPTS, max(saved.get("attempts", 0), entry["attempts"]))
+                        saved["retry_after"] = max(saved.get("retry_after", 0), entry.get("retry_after", 0))
+                    for key in ("attempts", "retry_after", "last_error"):
+                        entry.pop(key, None)
+                    migrated = True
+                prefix = hashlib.sha256(data[:end]).hexdigest()
+                ready.append((path, signature, start, end, stat.st_size, chunk, digest, prefix))
+            except (OSError, ValueError, RuntimeError) as error:
+                item = {"arquivo": name, "erro": str(error), "estado": "pendente"}
+                failures.append(item)
+                pending.append(item)
+                if (name, str(error)) not in self.notified:
+                    print(f"[Spirit Gate] {name}: {error}", file=sys.stderr, flush=True)
+                    self.notified.add((name, str(error)))
+        if migrated:
+            salvar_json(self.state_path, self.state)
+        for path, signature, start, end, size, chunk, digest, prefix in ready:
+            if self.stop_path.exists():
+                pending.append({"estado": "parada_solicitada"})
+                break
+            name = path.name
+            try:
+                current = path.stat()
+                if path.is_symlink() or (current.st_size, current.st_mtime_ns, current.st_ino) != signature:
+                    pending.append({"arquivo": name, "estado": "aguardando_estabilidade"})
                     continue
-                if self.clock() < entry.get("retry_after", 0):
-                    pending.append({"arquivo": name, "estado": "aguardando_retry", "retry_after": entry["retry_after"]})
-                    continue
-                self.status("analisando", [{"arquivo": name, "bytes_inicio": start}], failures)
-                try:
-                    print(f"[Spirit Gate] Atendendo {name}, bytes {start}–{end}...", flush=True)
-                    result = self.atender(name, start, end, chunk)
-                except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-                    attempts = entry.get("attempts", 0) + 1
-                    entry.update({"attempts": attempts, "retry_after": self.clock() + min(300, 5 * 2 ** min(attempts - 1, 6)),
-                                  "last_error": str(error), "estado": "pendente"})
-                    self.state["files"][name] = entry
+                saved = signatures.get(digest, {})
+                result = saved.get("result")
+                item = {"arquivo": name, "bytes_inicio": start, "sha256": digest}
+                if result is None:
+                    attempts = saved.get("attempts", 0)
+                    if attempts >= MAX_ATTEMPTS:
+                        item.update(estado="retries_esgotados", tentativas=attempts)
+                        if "last_error" in saved:
+                            item["erro"] = saved["last_error"]
+                        pending.append(item)
+                        failures.append(item)
+                        if digest not in self.notified:
+                            print(f"[Spirit Gate] Tentativas esgotadas: {name} ({digest}).", file=sys.stderr, flush=True)
+                            self.notified.add(digest)
+                        continue
+                    if not self.codex:
+                        pending.append(dict(item, estado="aguardando_codex"))
+                        if digest not in self.notified:
+                            print(f"[Spirit Gate] Erro pendente: {path} (byte {start}).", flush=True)
+                            self.notified.add(digest)
+                        continue
+                    if self.clock() < saved.get("retry_after", 0):
+                        pending.append(dict(item, estado="aguardando_retry", retry_after=saved["retry_after"]))
+                        continue
+                    attempts += 1
+                    delay = 5 * 2 ** (attempts - 1)
+                    saved.update(attempts=attempts, retry_after=self.clock() + delay)
+                    signatures[digest] = saved
+                    # Reserva a tentativa antes de executar, inclusive se houver interrupção.
                     salvar_json(self.state_path, self.state)
-                    raise RuntimeError(str(error)) from error
-                self.last_result = result
-                self.state["files"][name] = {"offset": end, "prefix": hashlib.sha256(data[:end]).hexdigest(),
-                                              "ultimo_atendimento": result, "estado": "analisado"}
+                    self.status("analisando", [*pending, item], failures)
+                    try:
+                        print(f"[Spirit Gate] Atendendo {name}, bytes {start}-{end}...", flush=True)
+                        result = self.atender(name, start, end, chunk)
+                    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                        saved.update(retry_after=self.clock() + delay, last_error=str(error))
+                        salvar_json(self.state_path, self.state)
+                        item.update(erro=str(error), tentativas=attempts,
+                                    estado="retries_esgotados" if attempts == MAX_ATTEMPTS else "aguardando_retry")
+                        pending.append(item)
+                        failures.append(item)
+                        print(f"[Spirit Gate] {name}: {error}", file=sys.stderr, flush=True)
+                        continue
+                    saved["result"] = result
+                    self.last_result = result
+                    outcome = "analisado"
+                else:
+                    outcome = "duplicado"
+                self.state["files"][name] = {"offset": end, "prefix": prefix,
+                                              "ultimo_atendimento": result, "estado": outcome}
                 salvar_json(self.state_path, self.state)
-                if end < len(data):
+                if end < size:
                     pending.append({"arquivo": name, "estado": "trechos_restantes", "bytes_inicio": end})
             except (OSError, ValueError, RuntimeError) as error:
                 item = {"arquivo": name, "erro": str(error), "estado": "pendente"}

@@ -8,6 +8,10 @@ import java.util.concurrent.atomic.*;
 public final class LocalClient implements AutoCloseable {
     private com.projetok.studio.AssetCatalog.Result revisionAssets;
     private volatile Runnable snapshotListener;
+    private volatile Runnable sessionListener;
+
+    /** Registra o observador da fachada sem substituir o callback p?blico legado. */
+    void onSessionUpdate(Runnable listener) { sessionListener = listener; }
     /** O sinal deve apenas agendar trabalho; nunca executar UI na thread de rede. */
     public void onSnapshot(Runnable listener){snapshotListener=listener;}
     private record TaggedSnapshot(String hash,Protocol.State state){}
@@ -48,6 +52,11 @@ public final class LocalClient implements AutoCloseable {
         if(closed.get()||!skillApplication||revisions.blocked())return false;
         return enqueueCommand(new SkillProtocol.Request(++sequence,slot,targetId,generation,x,y));
     }
+    /** Resolve a sele??o atual no mesmo monitor usado pelo envio do comando. */
+    synchronized boolean castSelectedSkill(int slot) {
+        return castSkill(slot, selectedTarget(), 0, 0, 0);
+    }
+
     private volatile GameplayProtocol.Sheet playerSheet;
     private volatile GameplayProtocol.Attributes attributeState;
     private volatile GameplayProtocol.Energy energyState;
@@ -158,19 +167,153 @@ public final class LocalClient implements AutoCloseable {
         }catch(IOException error){try{socket.close();}catch(IOException ignored){}String message=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");if(selection!=null&&!message.startsWith("Servidor desatualizado:")&&!message.startsWith("Conexao recusada:"))throw new IOException("Nao foi possivel entrar com o personagem. Confira a conexao e atualize o servidor se ele ainda nao oferece criacao de personagem. "+message,error);throw error;}
         catch(RuntimeException error){try{socket.close();}catch(IOException ignored){}throw error;}
         if(contentAssets!=null)revisions=new ClientRevisionSync(contentAssets,m->{if(!enqueue(m))close();},()->{state=null;taggedSnapshot=null;});
-        reader=new Thread(()->{try{while(!closed.get()){var message=Protocol.read(input);if(presentationApplication&&receivePresentation(message))continue;String receivedRevision="";if(skillApplication&&message instanceof SkillProtocol.State skills){if(revisions.accepts(skills.hash())&&(skillState==null||!skillState.hash().equals(skills.hash())||skills.tick()>=skillState.tick()))skillState=skills;continue;}if(gameplay&&message instanceof GameplayProtocol.Energy energy){acceptEnergy(energy);continue;}if(gameplay&&message instanceof GameplayProtocol.Attributes attributes){if(revisions.accepts(attributes.hash()))attributeState=attributes;continue;}if(revisions!=null&&message instanceof Protocol.Content c){revisions.receive(c);continue;}if(revisions!=null){if(gameplay&&message instanceof GameplayProtocol.State sheetState){if(!revisions.accepts(sheetState.hash())||sheetState.combat().session().world().tick()<=revisionTickFloor)continue;playerSheet=sheetState.sheet();message=new Protocol.RevisionState(sheetState.hash(),sheetState.combat());}if(message instanceof Protocol.RevisionState r){if(!revisions.accepts(r.hash())||r.state().session().world().tick()<=revisionTickFloor)continue;receivedRevision=r.hash();message=r.state();}else if(!(message instanceof Protocol.Pong))throw new IOException("Snapshot sem revisao");}if(combat&&message instanceof Protocol.Pong pong){if(pong.nonce()==pendingPing){long elapsed=System.nanoTime()-pingStarted;latencyMillis=elapsed/1_000_000d;if(diagnostics.enabled)diagnostics.rtt.add(elapsed);pendingPing=0;}continue;}Protocol.State next;if(combat&&message instanceof Protocol.CombatState c){if(state==null||c.session().world().tick()>state.tick()){combatEvents=c.events();region=c.region();quests=c.quests();}message=c.session();}if(cosmetics&&message instanceof Protocol.SessionState extended){next=extended.world();if(state!=null&&next.tick()<=state.tick()){if(diagnostics.enabled)diagnostics.staleSnapshots++;continue;}var byId=new java.util.HashMap<Integer,Protocol.Appearance>();extended.appearances().forEach(a->byId.put(a.id(),a));appearances=java.util.Map.copyOf(byId);}else if(message instanceof Protocol.State plain){next=plain;}else throw new IOException("Resposta inesperada");if(state==null||next.tick()>state.tick()){diagnostics.received(System.nanoTime());state=next;if(revisions!=null){revisionTickFloor=Math.max(revisionTickFloor,next.tick());taggedSnapshot=new TaggedSnapshot(receivedRevision,next);}synchronized(changed){changed.notifyAll();}var listener=snapshotListener;if(listener!=null)listener.run();}}}catch(IOException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}finally{close();appearances=java.util.Map.of();}},"coop-client-reader-"+id);
+        reader=new Thread(this::readUpdates,"coop-client-reader-"+id);
         writer=new Thread(()->{if(presentationApplication){writePresentation();return;}try{while(!closed.get()){var next=outgoing.take();long start=System.nanoTime();if(next instanceof Protocol.Ping ping&&ping.nonce()==pendingPing)pingStarted=start;diagnostics.write(output,next);if(diagnostics.enabled){diagnostics.writes.add(System.nanoTime()-start);diagnostics.outboundQueue=outgoing.size();}}}catch(IOException|InterruptedException error){if(!closed.get())problem=java.util.Objects.toString(error.getMessage(),"Conexao encerrada");}finally{close();}},"coop-client-writer-"+id);
         reader.setDaemon(true);writer.setDaemon(true);reader.start();writer.start();
     }
+    /** L? fora dos monitores e entrega notifica??es ap?s consolidar o estado. */
+    private void readUpdates() {
+        try {
+            while (!closed.get()) {
+                var message = Protocol.read(input);
+                if (revisions != null && message instanceof Protocol.Content content) {
+                    synchronized (this) {
+                        if (presentationApplication) receivePresentation(content);
+                    }
+                    revisions.receive(content);
+                } else if (acceptUpdate(message)) {
+                    synchronized (changed) { changed.notifyAll(); }
+                    var listener = snapshotListener;
+                    if (listener != null) listener.run();
+                }
+                if (!(message instanceof Protocol.Content content)
+                        || content.kind() != Protocol.ContentKind.CHUNK) {
+                    signalSession();
+                }
+            }
+        } catch (IOException error) {
+            if (!closed.get()) problem = java.util.Objects.toString(error.getMessage(),"Conexao encerrada");
+        } finally {
+            close();
+        }
+    }
+
+    /** Sinaliza a fachada ap?s sair dos monitores de recep??o. */
+    private void signalSession() {
+        var listener = sessionListener;
+        if (listener != null) listener.run();
+    }
+
+    /** Agrupa os campos da mesma mensagem sob o monitor usado pela captura. */
+    private synchronized boolean acceptUpdate(Protocol.Message message) throws IOException {
+        if (closed.get()) return false;
+        if (presentationApplication) {
+            if (message instanceof PresentationProtocol.Part) return receivePresentation(message);
+            receivePresentation(message);
+        }
+        if (skillApplication && message instanceof SkillProtocol.State skills) {
+            if (revisions.accepts(skills.hash()) && (skillState == null
+                    || !skillState.hash().equals(skills.hash()) || skills.tick() >= skillState.tick())) {
+                skillState = skills;
+            }
+            return false;
+        }
+        if (gameplay && message instanceof GameplayProtocol.Energy energy) {
+            acceptEnergy(energy);
+            return false;
+        }
+        if (gameplay && message instanceof GameplayProtocol.Attributes attributes) {
+            if (revisions.accepts(attributes.hash())) attributeState = attributes;
+            return false;
+        }
+        String receivedRevision = "";
+        if (revisions != null) {
+            if (gameplay && message instanceof GameplayProtocol.State sheetState) {
+                if (!revisions.accepts(sheetState.hash())
+                        || sheetState.combat().session().world().tick() <= revisionTickFloor) return false;
+                playerSheet = sheetState.sheet();
+                message = new Protocol.RevisionState(sheetState.hash(), sheetState.combat());
+            }
+            if (message instanceof Protocol.RevisionState revision) {
+                if (!revisions.accepts(revision.hash())
+                        || revision.state().session().world().tick() <= revisionTickFloor) return false;
+                receivedRevision = revision.hash();
+                message = revision.state();
+            } else if (!(message instanceof Protocol.Pong)) {
+                throw new IOException("Snapshot sem revisao");
+            }
+        }
+        if (combat && message instanceof Protocol.Pong pong) {
+            if (pong.nonce() == pendingPing) {
+                long elapsed = System.nanoTime() - pingStarted;
+                latencyMillis = elapsed / 1_000_000d;
+                if (diagnostics.enabled) diagnostics.rtt.add(elapsed);
+                pendingPing = 0;
+            }
+            return false;
+        }
+        if (combat && message instanceof Protocol.CombatState combatState) {
+            if (state == null || combatState.session().world().tick() > state.tick()) {
+                combatEvents = combatState.events();
+                region = combatState.region();
+                quests = combatState.quests();
+            }
+            message = combatState.session();
+        }
+        Protocol.State next;
+        if (cosmetics && message instanceof Protocol.SessionState extended) {
+            next = extended.world();
+            if (state != null && next.tick() <= state.tick()) {
+                if (diagnostics.enabled) diagnostics.staleSnapshots++;
+                return false;
+            }
+            var byId = new java.util.HashMap<Integer,Protocol.Appearance>();
+            extended.appearances().forEach(appearance -> byId.put(appearance.id(), appearance));
+            appearances = java.util.Map.copyOf(byId);
+        } else if (message instanceof Protocol.State plain) {
+            next = plain;
+        } else {
+            throw new IOException("Resposta inesperada");
+        }
+        if (state != null && next.tick() <= state.tick()) return false;
+        diagnostics.received(System.nanoTime());
+        state = next;
+        if (revisions != null) {
+            revisionTickFloor = Math.max(revisionTickFloor, next.tick());
+            taggedSnapshot = new TaggedSnapshot(receivedRevision, next);
+        }
+        return true;
+    }
+
+    /** Captura o estado e a revis?o sob os mesmos monitores usados na publica??o. */
+    synchronized ClientSession.View capture(long generation, boolean adoptPresentation) {
+        synchronized (revisions == null ? this : revisions) {
+            var presentation = adoptPresentation && presentationApplication ? applyPresentation() : presentationView;
+            boolean connected = connected();
+            var snapshot = connected ? snapshot() : null;
+            var energy = energyView();
+            var view = new ClientSession.View(id, generation, connected, problem, region,
+                    revisions == null ? "" : revisions.hash(), revisions != null && revisions.blocked(),
+                    revisions == null ? "" : revisions.problem(), snapshot, diagnostics.receivedNanos(),
+                    snapshot == null ? null : playerSheet(), connected ? attributes() : null, new ClientSession.Energy(energy.state(), energy.pending()),
+                    connected ? skills() : null, snapshot == null ? java.util.List.of() : quests,
+                    snapshot == null ? java.util.List.of() : combatEvents,
+                    snapshot == null ? java.util.Map.of() : appearances, selectedTarget(),
+                    characterSelection, gameplay, combat, cosmetics, skillApplication,
+                    presentationApplication, latencyMillis, connected ? presentation : null);
+            return connected && !connected() ? capture(generation, false) : view;
+        }
+    }
+
     /** Reader só remonta e substitui um lote completo; não aplica G/K/P nem confirma ACK. */
     private boolean receivePresentation(Protocol.Message message)throws IOException {
         if(message instanceof PresentationProtocol.Part part) {
             long received=System.nanoTime();var complete=presentationAssembly.offer(part,received);
             var header=part.header();
             if(!header.authority().equals(presentationProof.authority()))throw new IOException("Autoridade de apresentacao divergente");
-            if(header.context()>presentationObservedContext.get()&&(header.flags()&PresentationProtocol.RESET_BASELINE)!=0){
+            boolean boundary=header.context()>presentationObservedContext.get()&&(header.flags()&PresentationProtocol.RESET_BASELINE)!=0;
+            if(boundary){
                 presentationObservedContext.set(header.context());pendingPresentation.set(null);presentationAck.set(null);presentationBoundary.set(true);
-                var listener=snapshotListener;if(listener!=null)listener.run();
             }
             if(complete!=null){
                 var incoming=new ReceivedPresentation(complete,received);
@@ -181,9 +324,8 @@ public final class LocalClient implements AutoCloseable {
                         &&previous.cut().header().context()==complete.header().context()
                         &&(previous.cut().header().flags()&PresentationProtocol.ACK_INELIGIBLE)==0
                         &&(complete.header().flags()&PresentationProtocol.ACK_INELIGIBLE)!=0?previous:incoming);
-                var listener=snapshotListener;if(listener!=null)listener.run();
             }
-            return true;
+            return boundary || complete != null;
         }
         if(message instanceof Protocol.Content content){
             if(content.kind()==Protocol.ContentKind.BEGIN||content.kind()==Protocol.ContentKind.ACTIVATE||content.kind()==Protocol.ContentKind.ABORT){pendingPresentation.set(null);presentationBoundary.set(true);}
@@ -211,7 +353,7 @@ public final class LocalClient implements AutoCloseable {
      * EDT adota um único conjunto físico/recursos/lifecycle, depois disponibiliza seu ACK.
      * Um corte atrasado pode atualizar dados físicos sem autorizar ocultação velha.
      */
-    public PresentationConsumer.View applyPresentation(){
+    public synchronized PresentationConsumer.View applyPresentation(){
         if(!presentationApplication)return null;
         if(!javax.swing.SwingUtilities.isEventDispatchThread())throw new IllegalStateException("Apresentação fora da EDT");
         long now=System.nanoTime();
@@ -258,8 +400,18 @@ public final class LocalClient implements AutoCloseable {
     public synchronized boolean measureLatency(){if(closed.get()||!combat||pendingPing!=0&&System.nanoTime()-pingStarted<5_000_000_000L)return false;long nonce=++pingCounter;pendingPing=nonce;pingStarted=System.nanoTime();if(!enqueue(new Protocol.Ping(nonce))){pendingPing=0;return false;}return true;}
     public synchronized boolean request(Protocol.WorldAction action,String target){if(closed.get()||!combat||revisions!=null&&revisions.blocked())return false;return enqueueCommand(new Protocol.WorldRequest(++sequence,action,target));}
     public synchronized boolean send(Protocol.Action action,float x,float y){if(closed.get()||revisions!=null&&revisions.blocked())return false;if(gameplay&&x==0&&y==0&&(action==Protocol.Action.ATTACK||action==Protocol.Action.LIGHTNING_STEP)){int target=selectedTarget();if(target>0&&target<=1_000_000)return false;return gameplay(action==Protocol.Action.ATTACK?GameplayProtocol.Operation.BASIC_ATTACK:GameplayProtocol.Operation.SHUNPO_OFFENSIVE,target==0?"none":"enemy_"+target);}return enqueueCommand(new Protocol.Intent(++sequence,action,x,y));}
+    /** Aguarda um snapshot, executando o predicado do chamador fora do monitor. */
     public Protocol.State await(java.util.function.Predicate<Protocol.State> predicate,Duration timeout)throws InterruptedException,TimeoutException{
-        long deadline=System.nanoTime()+timeout.toNanos();synchronized(changed){while(true){var visible=snapshot();if(visible!=null&&predicate.test(visible))return visible;long left=deadline-System.nanoTime();if(left<=0||closed.get())throw new TimeoutException("Snapshot esperado ausente: "+problem);TimeUnit.NANOSECONDS.timedWait(changed,left);}}
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (true) {
+            var visible = snapshot();
+            if (visible != null && predicate.test(visible)) return visible;
+            synchronized (changed) {
+                long left = deadline - System.nanoTime();
+                if (left <= 0 || closed.get()) throw new TimeoutException("Snapshot esperado ausente: " + problem);
+                if (visible == snapshot()) TimeUnit.NANOSECONDS.timedWait(changed, left);
+            }
+        }
     }
-    public void close(){if(!closed.compareAndSet(false,true))return;snapshotListener=null;skillState=null;pendingPresentation.set(null);presentationAck.set(null);presentationCut=null;if(revisions!=null)revisions.close();appearances=java.util.Map.of();try{socket.close();}catch(IOException ignored){}reader.interrupt();writer.interrupt();synchronized(changed){changed.notifyAll();}}
+    public void close(){if(!closed.compareAndSet(false,true))return;signalSession();sessionListener=null;snapshotListener=null;skillState=null;pendingPresentation.set(null);presentationAck.set(null);presentationCut=null;if(revisions!=null)revisions.close();appearances=java.util.Map.of();try{socket.close();}catch(IOException ignored){}reader.interrupt();writer.interrupt();synchronized(changed){changed.notifyAll();}}
 }

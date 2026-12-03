@@ -71,34 +71,34 @@ public final class RpgNetworkClientLauncher {
     }
     /** Usa os recursos ja verificados pelo fluxo de entrada, sem recarregar imagens na EDT. */
     public static JFrame open(LocalClient client,RpgPlayerSprites sprites,String endpoint,CosmeticCatalog catalog,CosmeticCatalog.Selection initial,java.util.function.Consumer<JFrame> onWindow,Presentation presentation){
-        return mount(client,sprites,endpoint,catalog,initial,onWindow,presentation,null);
+        return mount(LocalClientSession.of(client),sprites,endpoint,catalog,initial,onWindow,presentation,null);
     }
     /** Troca somente a sessão da ferramenta de treino, conservando a janela e seus limites. */
     public static JFrame replacePreview(JFrame frame,LocalClient client,RpgPlayerSprites sprites,String endpoint,CosmeticCatalog catalog,CosmeticCatalog.Selection initial,Presentation presentation){
         if(!SwingUtilities.isEventDispatchThread()||!frame.isDisplayable())throw new IllegalStateException("Troca de prévia exige janela aberta na EDT");
         if(!(frame.getRootPane().getClientProperty("networkDetach") instanceof Runnable detach))throw new IllegalArgumentException("Janela sem sessão substituível");
         detach.run();
-        return mount(client,sprites,endpoint,catalog,initial,f->{},presentation,frame);
+        return mount(LocalClientSession.of(client),sprites,endpoint,catalog,initial,f->{},presentation,frame);
     }
     /** Monta a apresentação e mantém um descarte idempotente dos recursos pertencentes à sessão. */
-    private static JFrame mount(LocalClient client,RpgPlayerSprites sprites,String endpoint,CosmeticCatalog catalog,CosmeticCatalog.Selection initial,java.util.function.Consumer<JFrame> onWindow,Presentation presentation,JFrame reused){
+    private static JFrame mount(LocalClientSession client,RpgPlayerSprites sprites,String endpoint,CosmeticCatalog catalog,CosmeticCatalog.Selection initial,java.util.function.Consumer<JFrame> onWindow,Presentation presentation,JFrame reused){
         var attached=new java.util.concurrent.atomic.AtomicBoolean(true);
         com.projetok.studio.WorldContent.Prepared[] scene={null};com.projetok.studio.StudioMapRenderer[] mapRenderer={null};var timeline=new RemoteTimeline[]{new RemoteTimeline(client.diagnostics())};long[] acceptedTick={-1};
         var template=DebugWorld.demo().snapshot();Protocol.State[] display={new Protocol.State(0,java.util.List.of())};var animation=new RemoteSpriteAnimation();var combatPresentation=new NetworkCombatPresentation();var mobSprites=new com.projetok.prototype.rpg.MobSprites();
-        var skillPresentation=client.skillApplication()?new NetworkSkillPresentation():null;
-        var lightningProjections=client.presentationApplication()?new LightningProjectionRenderer():null;
+        var skillPresentation=client.view().skillApplication()?new NetworkSkillPresentation():null;
+        var lightningProjections=client.view().presentationApplication()?new LightningProjectionRenderer():null;
         NetworkSkillControls[] skillControls={null};
         var visuals=presentation==null?NetworkPlayerVisuals.forSession(RpgPlayerSprites.defaultFolder().getParent().getParent().getParent(),sprites):presentation.visuals();
         var displayCatalog=presentation==null?(catalog==null?null:catalog.onLogicalCanvas(64,64,32,60,NetworkPlayerVisuals.LEGACY_SCALE)):presentation.catalog();
-        var panel=new DebugPanel(()->NetworkClientLauncher.adapt(display[0],client.id(),template,"RPG local - movimento validado no servidor",1000,scene[0],client.region()));
+        var panel=new DebugPanel(()->NetworkClientLauncher.adapt(display[0],client.view().id(),template,"RPG local - movimento validado no servidor",1000,scene[0],client.view().region()));
         panel.setNetworkDiagnostics(client.diagnostics());
-        panel.setPixelPerfectCamera(true);panel.setCameraZoom(1.25);panel.setOverlayHud(client.supportsGameplay());
+        panel.setPixelPerfectCamera(true);panel.setCameraZoom(1.25);panel.setOverlayHud(client.view().supportsGameplay());
         java.util.List<com.projetok.domain.movement.RpgSessionGeometry.Structure>[] structures=new java.util.List[]{com.projetok.domain.movement.RpgSessionGeometry.structures()};
         com.projetok.studio.WorldDocument[] geometryDocument={null};
         panel.setDepthStructures(structures[0]);
         if(client.revisions()!=null){
             panel.setWorldUnderlay(g->{if(mapRenderer[0]!=null)mapRenderer[0].layers(g,false);});
-            client.revisions().renderer(prepared->{var done=new java.util.concurrent.CompletableFuture<Void>();SwingUtilities.invokeLater(()->{try{if(!client.connected())throw new IllegalStateException("Cliente encerrado");scene[0]=prepared;mapRenderer[0]=new com.projetok.studio.StudioMapRenderer(prepared.revision().bundle(),prepared.images(),client::region);display[0]=new Protocol.State(0,java.util.List.of());timeline[0]=new RemoteTimeline(client.diagnostics());acceptedTick[0]=-1;panel.repaint();done.complete(null);}catch(Exception error){done.completeExceptionally(error);}});return done;});
+            client.revisions().renderer(prepared->{var done=new java.util.concurrent.CompletableFuture<Void>();SwingUtilities.invokeLater(()->{try{if(!attached.get()||!client.connected())throw new IllegalStateException("Cliente encerrado");scene[0]=prepared;mapRenderer[0]=new com.projetok.studio.StudioMapRenderer(prepared.revision().bundle(),prepared.images(),()->client.view().region());display[0]=new Protocol.State(0,java.util.List.of());timeline[0]=new RemoteTimeline(client.diagnostics());acceptedTick[0]=-1;panel.repaint();done.complete(null);}catch(Exception error){done.completeExceptionally(error);}});return done;});
         }
         boolean[] debug={client.diagnostics().enabled};
         panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("pressed F2"),"network-debug");panel.getActionMap().put("network-debug",new AbstractAction(){public void actionPerformed(ActionEvent e){debug[0]=!debug[0];}});
@@ -106,14 +106,14 @@ public final class RpgNetworkClientLauncher {
             if(skillPresentation!=null)skillPresentation.draw(g);
             if(lightningProjections!=null)lightningProjections.draw(g,client.presentationView());
             if(skillControls[0]!=null)skillControls[0].draw(g);
-            if(debug[0])NetworkDebugOverlay.draw(g,client.snapshot(),display[0],sprites,animation,scene[0]==null?com.projetok.domain.movement.SessionCollisionProfile.DEFAULT:scene[0].revision().profile(),structures[0],visuals,client.appearances());});
-        panel.setCustomFooter("WASD/setas: mover | Zoom 0,75x / 1x / 1,25x / 2x / 3x | F2: colisao", client.supportsCombat()?"SPACE: ataque | SHIFT/Q: Shunpo (exige nivel 20)":"Combate exige --combat em servidor e cliente.");
+            if(debug[0])NetworkDebugOverlay.draw(g,client.view().snapshot(),display[0],sprites,animation,scene[0]==null?com.projetok.domain.movement.SessionCollisionProfile.DEFAULT:scene[0].revision().profile(),structures[0],visuals,client.view().appearances());});
+        panel.setCustomFooter("WASD/setas: mover | Zoom 0,75x / 1x / 1,25x / 2x / 3x | F2: colisao", client.view().supportsCombat()?"SPACE: ataque | SHIFT/Q: Shunpo (exige nivel 20)":"Combate exige --combat em servidor e cliente.");
         panel.setActorRenderer((g,actor)->{
-            if(!client.presentationApplication()&&skillPresentation!=null&&skillPresentation.hidden(actor.id()))return true;
+            if(!client.view().presentationApplication()&&skillPresentation!=null&&skillPresentation.hidden(actor.id()))return true;
             if(!actor.alive())return false;
             if(actor.id()>1_000_000)return mobSprites.draw(g,actor)||(mapRenderer[0]!=null&&mapRenderer[0].drawNetwork(g,actor));
-            var appearance=client.appearances().get(actor.id());String race=appearance==null?"":appearance.race();var body=visuals.sprites(race);
-            var consumerView=client.presentationApplication()?client.presentationView():null;
+            var appearance=client.view().appearances().get(actor.id());String race=appearance==null?"":appearance.race();var body=visuals.sprites(race);
+            var consumerView=client.view().presentationApplication()?client.presentationView():null;
             boolean masked=consumerView!=null&&consumerView.bodyMasked(actor.id());
             if(body==null){if(masked){g.setColor(Color.WHITE);g.drawString(actor.name(),actor.x()-20,actor.y()-60);return true;}return false;}
             var pose=visuals.pose(animation,actor.id(),System.nanoTime()/1_000_000,race);
@@ -125,7 +125,7 @@ public final class RpgNetworkClientLauncher {
             return drawn;
         });
         NetworkSkillPresentation.EchoRenderer cachedEcho=(graphics,player,x,y)->{
-            var appearance=client.appearances().get(player);String race=appearance==null?"":appearance.race();var body=visuals.sprites(race);if(body==null)return;
+            var appearance=client.view().appearances().get(player);String race=appearance==null?"":appearance.race();var body=visuals.sprites(race);if(body==null)return;
             var pose=visuals.pose(animation,player,System.nanoTime()/1_000_000,race);
             var selection=appearance==null?CosmeticCatalog.Selection.none():new CosmeticCatalog.Selection(appearance.hair(),appearance.clothing());
             var facing=display[0].actors().stream().filter(value->value.id()==player).findFirst().orElse(null);
@@ -134,7 +134,7 @@ public final class RpgNetworkClientLauncher {
         if(skillPresentation!=null)skillPresentation.echoRenderer(cachedEcho);
         if(lightningProjections!=null)lightningProjections.echoRenderer(cachedEcho);
         NetworkGameHud[] gameHud={null};GamePanels[] gamePanels={null};GameInputRouter[] inputRouter={null};NetworkSettingsPanel[] settingsView={null};
-        JFrame frame=reused==null?new JFrame("Spirit Gate | RPG LOCAL EXPERIMENTAL | "+client.id()):reused;
+        JFrame frame=reused==null?new JFrame("Spirit Gate | RPG LOCAL EXPERIMENTAL | "+client.view().id()):reused;
         var previousWindowListeners=java.util.Set.of(frame.getWindowListeners());
         var previousFocusListeners=java.util.Set.of(frame.getWindowFocusListeners());
         if(reused!=null){frame.setContentPane(new JPanel(new BorderLayout()));frame.getRootPane().putClientProperty("networkSkillAssetsError",null);frame.getRootPane().putClientProperty("networkReconnectError",null);}
@@ -146,7 +146,7 @@ public final class RpgNetworkClientLauncher {
         zoom.addActionListener(e->{panel.setCameraZoom(zoomValues[zoom.getSelectedIndex()]);panel.requestFocusInWindow();});
         controls.add(new JLabel("Zoom"));controls.add(zoom);frame.add(controls,BorderLayout.NORTH);
         var combatHud=new NetworkCombatHud();frame.add(combatHud,BorderLayout.SOUTH);
-        var progressLabel=new NetworkProgressLabel();var hotbar=client.supportsGameplay()?new NetworkHotbar(client):null;var gameplayNotice=new JLabel();var questPanel=client.supportsGameplay()?new NetworkQuestPanel(client):null;
+        var progressLabel=new NetworkProgressLabel();var hotbar=client.view().supportsGameplay()?new NetworkHotbar(client):null;var gameplayNotice=new JLabel();var questPanel=client.view().supportsGameplay()?NetworkQuestPanel.forSession(client):null;
         if(hotbar!=null&&hotbar.domainSkills()!=null){
             skillControls[0]=hotbar.domainSkills();skillControls[0].presentation(skillPresentation);
             frame.getRootPane().putClientProperty("networkSkillControls",skillControls[0]);frame.getRootPane().putClientProperty("networkSkillPresentation",skillPresentation);
@@ -161,42 +161,42 @@ public final class RpgNetworkClientLauncher {
                     if(SwingUtilities.isRightMouseButton(event)){if(skillControls[0].cancel())event.consume();return;}
                     if(!SwingUtilities.isLeftMouseButton(event)||gamePanels[0]!=null&&gamePanels[0].modal())return;
                     var aim=panel.aimAt(event.getX(),event.getY());if(skillControls[0].click((float)aim.x,(float)aim.y)){event.consume();return;}
-                    var snapshot=client.snapshot();if(snapshot==null||!Double.isFinite(aim.x)||!Double.isFinite(aim.y))return;
+                    var snapshot=client.view().snapshot();if(snapshot==null||!Double.isFinite(aim.x)||!Double.isFinite(aim.y))return;
                     var actor=snapshot.actors().stream().filter(a->a.id()<2_000_000&&(a.hp()>0||a.id()<=1_000_000)&&Math.abs(aim.x-a.x())<=24&&aim.y>=a.y()-64&&aim.y<=a.y()+14)
                         .min(java.util.Comparator.comparingDouble(a->Math.hypot(aim.x-a.x(),aim.y-(a.y()-24)))).orElse(null);
                     client.selectTarget(actor==null?0:actor.id());panel.requestFocusInWindow();
                 }
             };panel.addMouseListener(skillMouse);panel.addMouseMotionListener(skillMouse);
         }
-        var inventoryPanel=client.supportsGameplay()?new NetworkInventoryPanel(client):null;
-        var characterPanel=client.supportsGameplay()?new NetworkCharacterPanel(client,progressLabel):null;
+        var inventoryPanel=client.view().supportsGameplay()?NetworkInventoryPanel.forSession(client):null;
+        var characterPanel=client.view().supportsGameplay()?new NetworkCharacterPanel(client,progressLabel):null;
         boolean uiPreview=SpiritWindowStyle.previewEnabled();
         if(characterPanel!=null&&uiPreview)characterPanel.useWindowPreview(new NetworkPortrait(client,visuals,displayCatalog));
         var inventoryButton=new JButton("Inventario (I)");if(inventoryPanel!=null)controls.add(inventoryButton);
-        boolean compatibleCosmetics=client.characterSelection()==null||visuals.supportsAccessories(client.characterSelection().race());
-        if(catalog!=null&&client.supportsCosmetics()&&compatibleCosmetics){catalog.validate(initial);var hair=new JComboBox<String>();var clothing=new JComboBox<String>();hair.addItem("none");clothing.addItem("none");catalog.all("hair").stream().filter(d->d.id().startsWith("rea_")==visuals.approved()).forEach(d->hair.addItem(d.id()));catalog.all("clothing").stream().filter(d->d.id().startsWith("rea_")==visuals.approved()).forEach(d->clothing.addItem(d.id()));hair.setSelectedItem(initial.hair());clothing.setSelectedItem(initial.clothing());client.appearance(initial.hair(),initial.clothing());controls.add(new JLabel("TEMPORÁRIO — cabelo/roupa"));controls.add(hair);controls.add(clothing);java.awt.event.ActionListener update=e->client.appearance((String)hair.getSelectedItem(),(String)clothing.getSelectedItem());hair.addActionListener(update);clothing.addActionListener(update);frame.add(controls,BorderLayout.NORTH);}
-        if(client.characterSelection()!=null){String race=client.characterSelection().race();var info=visuals.renderInfo(race);var label=new JLabel(client.characterSelection().name()+" | "+com.projetok.rpg.CharacterRaces.get(race).name()+(info.provisional()?" (aparencia provisoria)":""));label.setToolTipText(info.detail());controls.add(label);}
+        boolean compatibleCosmetics=client.view().characterSelection()==null||visuals.supportsAccessories(client.view().characterSelection().race());
+        if(catalog!=null&&client.view().supportsCosmetics()&&compatibleCosmetics){catalog.validate(initial);var hair=new JComboBox<String>();var clothing=new JComboBox<String>();hair.addItem("none");clothing.addItem("none");catalog.all("hair").stream().filter(d->d.id().startsWith("rea_")==visuals.approved()).forEach(d->hair.addItem(d.id()));catalog.all("clothing").stream().filter(d->d.id().startsWith("rea_")==visuals.approved()).forEach(d->clothing.addItem(d.id()));hair.setSelectedItem(initial.hair());clothing.setSelectedItem(initial.clothing());client.appearance(initial.hair(),initial.clothing());controls.add(new JLabel("TEMPORÁRIO — cabelo/roupa"));controls.add(hair);controls.add(clothing);java.awt.event.ActionListener update=e->client.appearance((String)hair.getSelectedItem(),(String)clothing.getSelectedItem());hair.addActionListener(update);clothing.addActionListener(update);frame.add(controls,BorderLayout.NORTH);}
+        if(client.view().characterSelection()!=null){String race=client.view().characterSelection().race();var info=visuals.renderInfo(race);var label=new JLabel(client.view().characterSelection().name()+" | "+com.projetok.rpg.CharacterRaces.get(race).name()+(info.provisional()?" (aparencia provisoria)":""));label.setToolTipText(info.detail());controls.add(label);}
         if(hotbar!=null){var header=new JPanel(new BorderLayout());header.add(controls,BorderLayout.NORTH);var rows=new JPanel();rows.setLayout(new BoxLayout(rows,BoxLayout.Y_AXIS));rows.add(hotbar);rows.add(questPanel);rows.add(gameplayNotice);header.add(rows);frame.add(header,BorderLayout.NORTH);panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("pressed 1"),"hotbar-use");panel.getActionMap().put("hotbar-use",new AbstractAction(){public void actionPerformed(ActionEvent e){hotbar.activate();}});}
         reconnect.addActionListener(e->{
             if(client.connected()||!acceptsReconnect(frame)||Boolean.TRUE.equals(frame.getRootPane().getClientProperty("networkReconnecting")))return;
             frame.getRootPane().putClientProperty("networkReconnectError",null);frame.getRootPane().putClientProperty("networkReconnecting",Boolean.TRUE);reconnect.setEnabled(false);
-            new SwingWorker<LocalClient,Void>(){
-                protected LocalClient doInBackground()throws Exception{return client.reconnect();}
+            new SwingWorker<LocalClientSession,Void>(){
+                protected LocalClientSession doInBackground()throws Exception{return client.reconnect();}
                 protected void done(){
-                    LocalClient next=null;
+                    LocalClientSession next=null;
                     try{
                         next=get();
                         if(!attached.get()||!acceptsReconnect(frame)){next.close();return;}
-                        open(next,sprites,endpoint,catalog,initial,onWindow,presentation);frame.dispose();
+                        mount(next,sprites,endpoint,catalog,initial,onWindow,presentation,null);frame.dispose();
                     }catch(Exception error){
                         if(next!=null)next.close();
-                        if(acceptsReconnect(frame)){if(gameHud[0]!=null)frame.getRootPane().putClientProperty("networkReconnectError","Reconexão recusada: "+error.getMessage());else JOptionPane.showMessageDialog(frame,"Reconexão recusada: "+error.getMessage());}
-                    }finally{frame.getRootPane().putClientProperty("networkReconnecting",Boolean.FALSE);}
+                        if(attached.get()&&acceptsReconnect(frame)){if(gameHud[0]!=null)frame.getRootPane().putClientProperty("networkReconnectError","Reconexão recusada: "+error.getMessage());else JOptionPane.showMessageDialog(frame,"Reconexão recusada: "+error.getMessage());}
+                    }finally{if(attached.get())frame.getRootPane().putClientProperty("networkReconnecting",Boolean.FALSE);}
                 }
             }.execute();
         });
-        for(var binding:Map.of("SPACE",Protocol.Action.ATTACK,"SHIFT",Protocol.Action.LIGHTNING_STEP,"Q",Protocol.Action.CRYOSTASIS).entrySet()){panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("pressed "+binding.getKey()),binding.getKey());panel.getActionMap().put(binding.getKey(),new AbstractAction(){public void actionPerformed(ActionEvent e){if(client.supportsCombat())client.send(binding.getValue(),0,0);}});}
-        for(var binding:Map.of("R",Protocol.WorldAction.RESPAWN,"F",Protocol.WorldAction.INTERACT,"E",Protocol.WorldAction.ACCEPT_QUEST,"C",Protocol.WorldAction.COMPLETE_QUEST,"P",Protocol.WorldAction.TRAVEL).entrySet()){panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("pressed "+binding.getKey()),binding.getKey());panel.getActionMap().put(binding.getKey(),new AbstractAction(){public void actionPerformed(ActionEvent e){String target="coop_slime";if(binding.getValue()==Protocol.WorldAction.TRAVEL){target=client.region().equals("forest")?"to_village":"to_forest";if(scene[0]!=null&&client.snapshot()!=null){var self=client.snapshot().actors().stream().filter(a->a.id()==client.id()).findFirst().orElse(null);if(self==null)return;var document=scene[0].revision().bundle().maps().values().stream().filter(d->d.region().equals(client.region())).findFirst().orElseThrow();var portal=document.portals().stream().filter(p->Math.hypot(p.x()-self.x(),p.y()-self.y())<=65).findFirst().orElse(null);if(portal==null)return;target=com.projetok.studio.StudioExport.key("portal_",document.id()+"/"+portal.id());}}client.request(binding.getValue(),target);}});}
+        for(var binding:Map.of("SPACE",Protocol.Action.ATTACK,"SHIFT",Protocol.Action.LIGHTNING_STEP,"Q",Protocol.Action.CRYOSTASIS).entrySet()){panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("pressed "+binding.getKey()),binding.getKey());panel.getActionMap().put(binding.getKey(),new AbstractAction(){public void actionPerformed(ActionEvent e){if(client.view().supportsCombat())client.send(binding.getValue(),0,0);}});}
+        for(var binding:Map.of("R",Protocol.WorldAction.RESPAWN,"F",Protocol.WorldAction.INTERACT,"E",Protocol.WorldAction.ACCEPT_QUEST,"C",Protocol.WorldAction.COMPLETE_QUEST,"P",Protocol.WorldAction.TRAVEL).entrySet()){panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("pressed "+binding.getKey()),binding.getKey());panel.getActionMap().put(binding.getKey(),new AbstractAction(){public void actionPerformed(ActionEvent e){String target="coop_slime";if(binding.getValue()==Protocol.WorldAction.TRAVEL){target=client.view().region().equals("forest")?"to_village":"to_forest";if(scene[0]!=null&&client.view().snapshot()!=null){var self=client.view().snapshot().actors().stream().filter(a->a.id()==client.view().id()).findFirst().orElse(null);if(self==null)return;var document=scene[0].revision().bundle().maps().values().stream().filter(d->d.region().equals(client.view().region())).findFirst().orElseThrow();var portal=document.portals().stream().filter(p->Math.hypot(p.x()-self.x(),p.y()-self.y())<=65).findFirst().orElse(null);if(portal==null)return;target=com.projetok.studio.StudioExport.key("portal_",document.id()+"/"+portal.id());}}client.request(binding.getValue(),target);}});}
         Set<String> held=new HashSet<>();
         int[] count={0};float[] lastMove={Float.NaN,Float.NaN};long[] lastMoveSent={0};
         Runnable sendMovement=()->{
@@ -208,7 +208,7 @@ public final class RpgNetworkClientLauncher {
             }
         };
         for(String key:new String[]{"W","A","S","D","UP","DOWN","LEFT","RIGHT"})for(boolean down:new boolean[]{true,false}){String action=key+down;panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke((down?"pressed ":"released ")+key),action);panel.getActionMap().put(action,new AbstractAction(){public void actionPerformed(ActionEvent e){if(down)held.add(key);else held.remove(key);sendMovement.run();}});}
-        if(client.supportsGameplay()) {
+        if(client.view().supportsGameplay()) {
             Runnable releaseInput=()->{held.clear();sendMovement.run();};
             var details=hotbar.overlayStyle(panel::requestFocusInWindow);
             var menuContents=new JPanel(new BorderLayout(8,8));menuContents.add(new JLabel("Controles e aparencia da partida"),BorderLayout.NORTH);menuContents.add(new JScrollPane(controls));menuContents.add(gameplayNotice,BorderLayout.SOUTH);
@@ -240,7 +240,7 @@ public final class RpgNetworkClientLauncher {
                 panel.getActionMap().put(id,new AbstractAction(){public void actionPerformed(ActionEvent event){binding.getValue().run();}});
             }
             java.util.function.BooleanSupplier ready=()->client.connected()&&!Boolean.TRUE.equals(frame.getRootPane().getClientProperty(CLOSE_CONFIRMATION_PROPERTY))&&!Boolean.TRUE.equals(frame.getRootPane().getClientProperty("networkReconnecting"))&&(client.revisions()==null||!client.revisions().blocked());
-            inputRouter[0]=new GameInputRouter(frame,panel,()->ready.getAsBoolean()&&client.snapshot()!=null&&client.snapshot().actors().stream().anyMatch(a->a.id()==client.id()&&a.hp()>0),gamePanels[0]::modal,releaseInput);
+            inputRouter[0]=new GameInputRouter(frame,panel,()->ready.getAsBoolean()&&client.view().snapshot()!=null&&client.view().snapshot().actors().stream().anyMatch(a->a.id()==client.view().id()&&a.hp()>0),gamePanels[0]::modal,releaseInput);
             inputRouter[0].recoveryAvailable(ready);
             inputRouter[0].targeting(client::cycleTarget,()->!gamePanels[0].modal());
             if(skillControls[0]!=null)inputRouter[0].aiming(skillControls[0]::aiming,skillControls[0]::aimKey,skillControls[0]::confirm);
@@ -252,38 +252,43 @@ public final class RpgNetworkClientLauncher {
             windows[4]=gamePanels[0].register("settings","Configurações",settingsView[0],620,680,true);windows[4].onOpen(settingsView[0]::begin);windows[4].onClose(settingsView[0]::close);windows[4].canClose(settingsView[0]::canClose);changed.run();
         }
         Runnable refreshSnapshot=()->{
-            if(client.presentationApplication())client.applyPresentation();
-            if(skillPresentation!=null){skillPresentation.region(client.region());skillPresentation.update(client.connected()?client.skills():null);}
-            if(client.supportsGameplay())combatPresentation.selection(client.selectedTarget());
-            var latest=client.connected()?client.snapshot():new Protocol.State(display[0].tick(),java.util.List.of());long now=System.nanoTime();
-            if(latest!=null){if(!client.connected())display[0]=latest;else{if(latest.tick()>acceptedTick[0]){timeline[0].offer(latest,client.diagnostics().receivedNanos(),client.region());acceptedTick[0]=latest.tick();}display[0]=timeline[0].sample(now,client.id(),scene[0]==null?com.projetok.domain.movement.SessionCollisionProfile.DEFAULT.actorRadius():scene[0].revision().profile().actorRadius(),id->!client.presentationApplication()&&skillPresentation!=null&&skillPresentation.hidden(id));animation.update(display[0],now/1_000_000);combatPresentation.update(latest,client.combatEvents(),client.id());mobSprites.update(latest);}}
+            if(skillPresentation!=null){skillPresentation.region(client.view().region());skillPresentation.update(client.view().connected()?client.view().skills():null);}
+            if(client.view().supportsGameplay())combatPresentation.selection(client.view().selectedTarget());
+            var latest=client.view().connected()?client.view().snapshot():new Protocol.State(display[0].tick(),java.util.List.of());long now=System.nanoTime();
+            if(latest!=null){if(!client.view().connected())display[0]=latest;else{if(latest.tick()>acceptedTick[0]){timeline[0].offer(latest,client.view().receivedNanos(),client.view().region());acceptedTick[0]=latest.tick();}display[0]=timeline[0].sample(now,client.view().id(),scene[0]==null?com.projetok.domain.movement.SessionCollisionProfile.DEFAULT.actorRadius():scene[0].revision().profile().actorRadius(),id->!client.view().presentationApplication()&&skillPresentation!=null&&skillPresentation.hidden(id));animation.update(display[0],now/1_000_000);combatPresentation.update(latest,client.view().combatEvents(),client.view().id());mobSprites.update(latest);}}
             // Efeitos acompanham exatamente a posição usada para desenhar o corpo, inclusive no observador.
-            if(skillPresentation!=null)skillPresentation.actors(client.connected()?display[0]:null);
+            if(skillPresentation!=null)skillPresentation.actors(client.view().connected()?display[0]:null);
         };
-        var snapshotSignal=new SnapshotRefresh(SwingUtilities::invokeLater,()->{
-            if(frame.isDisplayable()){refreshSnapshot.run();panel.repaint();}
-        });
-        client.onSnapshot(snapshotSignal);snapshotSignal.run();
-        var timer=new javax.swing.Timer(16,e->{
+        java.util.function.Consumer<Boolean> update=periodic->{
+            if(!attached.get())return;
+            var view=client.view();
             if(mapRenderer[0]!=null){panel.setPhysicalGeometryVisible(false);panel.setWorldActorsRenderer((g,actors,draw)->mapRenderer[0].actors(g,actors,draw));}
-            reconnect.setEnabled(!client.connected()&&acceptsReconnect(frame)&&!Boolean.TRUE.equals(frame.getRootPane().getClientProperty("networkReconnecting")));
+            reconnect.setEnabled(!view.connected()&&acceptsReconnect(frame)&&!Boolean.TRUE.equals(frame.getRootPane().getClientProperty("networkReconnecting")));
             refreshSnapshot.run();if(inputRouter[0]!=null)inputRouter[0].refreshContext();
             if(skillControls[0]!=null)skillControls[0].advanceAim(System.nanoTime());
-            if(skillControls[0]!=null){var local=scene[0]==null?null:scene[0].revision().bundle().scenes().maps().get(client.region());skillControls[0].geometry(local==null?null:local.space());}
-            ++count[0];sendMovement.run();var energyView=client.energyView();combatHud.energy(energyView.state(),energyView.pending());combatHud.update(client.connected()?client.snapshot():null,client.id(),combatPresentation);if(inventoryPanel!=null)inventoryPanel.update(client.connected()?client.playerSheet():null);if(client.supportsGameplay()){progressLabel.refresh(client.playerSheet());characterPanel.energy(energyView.state(),energyView.pending());characterPanel.refresh(client.connected()?client.playerSheet():null,client.snapshot()==null?null:client.snapshot().actors().stream().filter(actor->actor.id()==client.id()).findFirst().orElse(null));characterPanel.attributes(client.attributes());hotbar.resources(client.connected()?client.snapshot():null,client.id());hotbar.refresh(client.connected()?client.playerSheet():null);questPanel.refresh(client.connected()?client.quests():java.util.List.of());gameplayNotice.setText(frame.getRootPane().getClientProperty("networkReconnectError") instanceof String error?error:client.playerSheet()==null?"Sincronizando":client.playerSheet().notice());}
-            var hud=new ArrayList<String>();hud.add("RPG COOPERATIVO EXPERIMENTAL");if(debug[0]){hud.add(endpoint);hud.add("Sessao "+client.id()+" | tick "+display[0].tick());}hud.add(client.connected()?"Conectado":"Desconectado: "+client.problem());
-            if(count[0]%60==0){client.measureLatency();if(client.supportsGameplay()){client.requestAttributes();client.requestEnergy();}}hud.add(Double.isNaN(client.latencyMillis())?"RTT: aguardando":String.format(java.util.Locale.ROOT,"RTT: %.1f ms",client.latencyMillis()));hud.add(client.region().equals("forest")?"Bosque e clareira leste":"Vila e mercado");if(client.revisions()!=null){if(debug[0])hud.add("Revisao: "+client.revisions().hash());hud.add(client.revisions().blocked()?"Sincronizando mundo - aguarde":"Mundo sincronizado");if(debug[0])hud.add(client.revisions().problem());}hud.add("Jogadores: "+display[0].actors().stream().filter(a->!a.boss()).count());
-            display[0].actors().stream().filter(a->a.id()==client.id()).findFirst().ifPresent(a->hud.add("HP: "+a.hp()+"/"+a.maxHp()));
+            if(skillControls[0]!=null){var local=scene[0]==null?null:scene[0].revision().bundle().scenes().maps().get(view.region());skillControls[0].geometry(local==null?null:local.space());}
+            if(periodic){++count[0];sendMovement.run();}var energyView=view.energyView();combatHud.energy(energyView.state(),energyView.pending());combatHud.update(view.connected()?view.snapshot():null,view.id(),combatPresentation);if(inventoryPanel!=null)inventoryPanel.update(view.connected()?view.playerSheet():null);if(view.supportsGameplay()){progressLabel.refresh(view.playerSheet());characterPanel.energy(energyView.state(),energyView.pending());characterPanel.refresh(view.connected()?view.playerSheet():null,view.snapshot()==null?null:view.snapshot().actors().stream().filter(actor->actor.id()==view.id()).findFirst().orElse(null));characterPanel.attributes(view.attributes());hotbar.resources(view.connected()?view.snapshot():null,view.id());hotbar.refresh(view.connected()?view.playerSheet():null);questPanel.refresh(view.connected()?view.quests():java.util.List.of());gameplayNotice.setText(frame.getRootPane().getClientProperty("networkReconnectError") instanceof String error?error:view.playerSheet()==null?"Sincronizando":view.playerSheet().notice());}
+            var hud=new ArrayList<String>();hud.add("RPG COOPERATIVO EXPERIMENTAL");if(debug[0]){hud.add(endpoint);hud.add("Sessao "+view.id()+" | tick "+display[0].tick());}hud.add(view.connected()?"Conectado":"Desconectado: "+view.problem());
+            if(periodic&&count[0]%60==0){client.measureLatency();if(view.supportsGameplay()){client.requestAttributes();client.requestEnergy();}}hud.add(Double.isNaN(view.latencyMillis())?"RTT: aguardando":String.format(java.util.Locale.ROOT,"RTT: %.1f ms",view.latencyMillis()));hud.add(view.region().equals("forest")?"Bosque e clareira leste":"Vila e mercado");if(client.revisions()!=null){if(debug[0])hud.add("Revisao: "+view.revision());hud.add(view.blocked()?"Sincronizando mundo - aguarde":"Mundo sincronizado");if(debug[0])hud.add(view.revisionProblem());}hud.add("Jogadores: "+display[0].actors().stream().filter(a->!a.boss()).count());
+            display[0].actors().stream().filter(a->a.id()==view.id()).findFirst().ifPresent(a->hud.add("HP: "+a.hp()+"/"+a.maxHp()));
             display[0].actors().stream().filter(a->a.id()>1_000_000&&a.id()<2_000_000).findFirst().ifPresent(a->hud.add("Inimigo HP: "+a.hp()+"/"+a.maxHp()));
-            hud.add(client.supportsCombat()?"SPACE: ataque | SHIFT/Q: Shunpo":"Combate exige --combat");hud.add("WASD/setas: mover | P: portal | R: respawn");hud.add("F: NPC | E/C: aceitar/concluir");
+            hud.add(view.supportsCombat()?"SPACE: ataque | SHIFT/Q: Shunpo":"Combate exige --combat");hud.add("WASD/setas: mover | P: portal | R: respawn");hud.add("F: NPC | E/C: aceitar/concluir");
             if(debug[0]){var d=client.diagnostics();hud.add(String.format(Locale.ROOT,"RTT med/p95: %.1f / %.1f ms",d.rtt.percentileMillis(.5),d.rtt.percentileMillis(.95)));double gap=d.snapshotIntervals.percentileMillis(.5);hud.add(String.format(Locale.ROOT,"Snapshot: %.1f Hz | age %.1f ms",1000/gap,d.snapshotAgeMillis(System.nanoTime())));hud.add(String.format(Locale.ROOT,"Buffer: %.1f ms | stale: %d",timeline[0].bufferMillis(),d.staleSnapshots+timeline[0].dropped));hud.add(String.format(Locale.ROOT,"Render: %.1f FPS | paint %.2f ms",1000/d.paintIntervals.percentileMillis(.5),d.paints.percentileMillis(.95)));hud.add("Queue: "+d.outboundQueue+" | resets: "+timeline[0].corrections);hud.add("Tick/ACK: indisponiveis no protocolo");}if(!debug[0])hud.add("Progresso sintetico, sem save pessoal | F2 debug");panel.setCustomHud(hud);
-            if(gameHud[0]!=null){var selected=client.characterSelection();String identity=selected==null?"Spirit Gate":selected.name();String status=!client.connected()?"Desconectado - reconecte pelo menu":client.revisions()!=null&&client.revisions().blocked()?"Sincronizando o mundo":client.region().equals("forest")?"Bosque e clareira leste":"Vila e mercado";
-                if(uiPreview)gameHud[0].progress(client.connected()?client.playerSheet():null,identity,selected==null?"":selected.race());
-                gameHud[0].refresh(client.connected()?client.snapshot():null,client.id(),client.region(),scene[0],identity,status,hud,debug[0]);gameHud[0].target(client.connected()?client.snapshot():null,client.id(),client.selectedTarget(),client.playerSheet()==null?60:client.playerSheet().abilities().basicRange());
+            if(gameHud[0]!=null){var selected=view.characterSelection();String identity=selected==null?"Spirit Gate":selected.name();String status=!view.connected()?"Desconectado - reconecte pelo menu":client.revisions()!=null&&view.blocked()?"Sincronizando o mundo":view.region().equals("forest")?"Bosque e clareira leste":"Vila e mercado";
+                if(uiPreview)gameHud[0].progress(view.connected()?view.playerSheet():null,identity,selected==null?"":selected.race());
+                gameHud[0].refresh(view.connected()?view.snapshot():null,view.id(),view.region(),scene[0],identity,status,hud,debug[0]);gameHud[0].target(view.connected()?view.snapshot():null,view.id(),view.selectedTarget(),view.playerSheet()==null?60:view.playerSheet().abilities().basicRange());
                 if(skillControls[0]!=null){gameHud[0].skillFeedback(skillControls[0].feedbackText(),skillControls[0].inputHint());gameHud[0].skillTargetHint(skillControls[0].targetHint());}}
             panel.repaint();
+        };
+        var unsubscribe=client.subscribe(()->{
+            if(attached.get()&&frame.isDisplayable())update.accept(false);
         });
-        Runnable detach=()->{if(!attached.compareAndSet(true,false))return;timer.stop();if(gamePanels[0]!=null)gamePanels[0].close();if(inputRouter[0]!=null)inputRouter[0].close();client.onSnapshot(null);client.close();};
+        var timer=new javax.swing.Timer(16,e->{
+            if(!attached.get())return;
+            client.refresh();
+            update.accept(true);
+        });
+        Runnable detach=()->{if(!attached.compareAndSet(true,false))return;frame.getRootPane().putClientProperty("networkReconnecting",Boolean.FALSE);timer.stop();if(gamePanels[0]!=null)gamePanels[0].close();if(inputRouter[0]!=null)inputRouter[0].close();unsubscribe.run();client.close();};
         frame.addWindowFocusListener(new WindowAdapter(){public void windowLostFocus(WindowEvent e){held.clear();sendMovement.run();if(skillControls[0]!=null)skillControls[0].cancel();}});
         frame.addWindowListener(new WindowAdapter(){public void windowClosed(WindowEvent e){detach.run();}});
         if(inputRouter[0]!=null)inputRouter[0].install();

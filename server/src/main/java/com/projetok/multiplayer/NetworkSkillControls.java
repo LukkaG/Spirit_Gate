@@ -9,7 +9,7 @@ import javax.swing.*;
 
 /** Seleção e mira das técnicas; o servidor decide alvo, custo, colisão e resultado. */
 final class NetworkSkillControls {
-    private final LocalClient client;
+    private final ClientSession client;
     private final GameHudStyle.Button[] buttons=new GameHudStyle.Button[5];
     private final JLabel[] descriptions=new JLabel[5];
     private final JButton[] detailButtons=new JButton[5];
@@ -38,6 +38,11 @@ final class NetworkSkillControls {
 
     /** Prepara os cinco slots sem criar outro sistema de janelas. */
     NetworkSkillControls(LocalClient client) {
+        this(LocalClientSession.of(client));
+    }
+
+    /** Usa a sess?o da montagem gr?fica. */
+    NetworkSkillControls(ClientSession client) {
         this.client=client;
         var rows=new JPanel(new GridLayout(0,1,3,6));
         for(int index=0;index<5;index++){
@@ -84,7 +89,7 @@ final class NetworkSkillControls {
         double length=Math.hypot(x,y);if(length>0)position((float)(aimX+x/length*220*dt),(float)(aimY+y/length*220*dt));
     }
     private boolean key(int a,int b){return aimKeys.contains(a)||aimKeys.contains(b);}
-    private Protocol.Actor self(){var snapshot=client.snapshot();return snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==client.id()).findFirst().orElse(null);}
+    private Protocol.Actor self(){var snapshot=client.view().snapshot();return snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==client.view().id()).findFirst().orElse(null);}
     /** Limita o ponto ao alcance e ao apoio válido do mapa. */
     private void position(float x,float y){
         var actor=self();if(actor==null||pending==null)return;double dx=x-actor.x(),dy=y-actor.y(),distance=Math.hypot(dx,dy),scale=distance>pending.range()?pending.range()/distance:1;
@@ -97,20 +102,20 @@ final class NetworkSkillControls {
 
     /** Atualiza recargas e destinatários exclusivamente de snapshots recebidos. */
     void refresh(GameplayProtocol.Sheet sheet,float energy,boolean alive) {
-        var state=client.skills();
+        var state=client.view().skills();
         if (slotPreview) {
             int assigned = sheet == null ? 0 : RpgSkillCatalog.forDomain(sheet.progress().domain()).size();
             for (int index = 0; index < buttons.length; index++) {
                 buttons[index].setVisible(index < assigned);
             }
         }
-        if(sheet==null||state==null||!client.connected()||!alive){cancel();submission.clear();notice.setText(!client.connected()?"Desconectado: preparação cancelada; resultado anterior indisponível.":!alive?"Personagem derrotado: conjuração indisponível.":"Aguardando sincronização das habilidades.");targetHint="Alvo indisponível neste contexto.";for(var button:buttons){button.setEnabled(false);button.visual(false,"—",0);}for(var button:detailButtons)button.setEnabled(false);activeState.setText("");return;}
-        String nextContext=state.hash()+":"+client.region()+":"+sheet.progress().domain();
+        if(sheet==null||state==null||!client.view().connected()||!alive){cancel();submission.clear();notice.setText(!client.view().connected()?"Desconectado: preparação cancelada; resultado anterior indisponível.":!alive?"Personagem derrotado: conjuração indisponível.":"Aguardando sincronização das habilidades.");targetHint="Alvo indisponível neste contexto.";for(var button:buttons){button.setEnabled(false);button.visual(false,"—",0);}for(var button:detailButtons)button.setEnabled(false);activeState.setText("");return;}
+        String nextContext=state.hash()+":"+client.view().region()+":"+sheet.progress().domain();
         if(!nextContext.equals(context)){cancel();submission.clear();context=nextContext;notice.setText("Prévia local: envio não garante aceite. O servidor valida alcance, obstáculos e estado.");}
         submission.refresh(state,System.nanoTime());
         if(!aiming()&&!submission.message().isEmpty())notice.setText(submission.message());
         definitions=RpgSkillCatalog.forDomain(sheet.progress().domain());
-        int selected=client.selectedTarget();var snapshot=client.snapshot();var target=snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==selected).findFirst().orElse(null);
+        int selected=client.view().selectedTarget();var snapshot=client.view().snapshot();var target=snapshot==null?null:snapshot.actors().stream().filter(actor->actor.id()==selected).findFirst().orElse(null);
         var self=self();
         recipient.setText(target==null?"Sem alvo: curas e limpeza são em você.":"Alvo: "+target.name()+" · HP "+target.hp()+"/"+target.maxHp()+(selected<=1_000_000?(target.hp()==0?" · aliado derrotado (revive)":" · aliado"):" · inimigo"));
         targetHint=target==null?"TAB no viewport ou clique: selecionar alvo.":NetworkSkillPreview.sight(self,target.x(),target.y(),geometry)==NetworkSkillPreview.Sight.BLOCKED?"Possível obstáculo na visão (prévia).":"Alcance depende da skill; passe o mouse por um slot.";
@@ -164,7 +169,7 @@ final class NetworkSkillControls {
             case GROUND->{submission.clear();startAiming.run();pending=definition;aimKeys.clear();lastAimNanos=System.nanoTime();var actor=self();if(actor!=null){var point=facingPoint(actor,Math.min(120,definition.range()*.55f));position(point.x,point.y);}notice.setText(definition.name()+": ajuste a área; ENTER ou a mesma tecla confirma.");}
             case LINE,CONE->{var actor=self();if(actor!=null){var point=facingPoint(actor,definition.range());send(definition,0,point.x,point.y);}}
             case SELF->send(definition,0,0,0);
-            case ALLY,TARGET->send(definition,client.selectedTarget(),0,0);
+            case ALLY,TARGET->send(definition,0,0,0);
         }
     }
     /** Smartcast preserva a direção confirmada pelo servidor e encurta o raio somente nas bordas. */
@@ -176,9 +181,12 @@ final class NetworkSkillControls {
         return new Point2D.Float(actor.x()+fx*Math.max(0,distance),actor.y()+fy*Math.max(0,distance));
     }
     private void send(RpgSkillCatalog.Definition definition,int target,float x,float y){
-        var before=client.skills();
-        boolean sent=client.castSkill(definition.slot(),target,0,x,y);
-        submission.sent(definition,before,client.id(),System.nanoTime(),sent);
+        var before=client.view().skills();
+        boolean sent=switch(definition.targeting()){
+            case ALLY,TARGET -> client.castSelectedSkill(definition.slot());
+            default -> client.castSkill(definition.slot(),target,0,x,y);
+        };
+        submission.sent(definition,before,client.view().id(),System.nanoTime(),sent);
         notice.setText(submission.message()+(assetError.isEmpty()?"":" Sprites locais indisponíveis."));
     }
     /** Confirma no ponto atual da câmera; bordas/obstáculos continuam sujeitos à validação do servidor. */
@@ -188,13 +196,13 @@ final class NetworkSkillControls {
         position(x,y);confirm();return true;
     }
     /** Confirma somente a área preparada e libera as teclas mantidas sem repeti-las no personagem. */
-    void confirm(){if(pending==null)return;if(!client.connected()||client.skills()==null||self()==null||self().hp()<=0){cancel();notice.setText("Preparação cancelada: sessão ou personagem indisponível.");return;}var definition=pending;pending=null;aimKeys.clear();finishAiming.run();send(definition,0,aimX,aimY);}
+    void confirm(){if(pending==null)return;if(!client.view().connected()||client.view().skills()==null||self()==null||self().hp()<=0){cancel();notice.setText("Preparação cancelada: sessão ou personagem indisponível.");return;}var definition=pending;pending=null;aimKeys.clear();finishAiming.run();send(definition,0,aimX,aimY);}
     /** Texto do retículo é uma estimativa local, mesmo quando o cenário foi recebido integralmente. */
     private String areaHint(){var hint=NetworkSkillPreview.ground(self(),aimX,aimY,pending.range(),geometry);return (aimClamped?"Área limitada por alcance/bordas. ":"")+hint.text();}
     /** Telegraph local de alcance e área, independente da animação de acerto. */
     void draw(Graphics2D original){
         if(pending==null||!Float.isFinite(aimX)||!Float.isFinite(aimY))return;
-        var snapshot=client.snapshot();var self=snapshot==null?null:snapshot.actors().stream().filter(a->a.id()==client.id()).findFirst().orElse(null);if(self==null)return;
+        var snapshot=client.view().snapshot();var self=snapshot==null?null:snapshot.actors().stream().filter(a->a.id()==client.view().id()).findFirst().orElse(null);if(self==null)return;
         var g=(Graphics2D)original.create();
         try {
             double dx=aimX-self.x(),dy=aimY-self.y(),distance=Math.hypot(dx,dy),scale=distance>pending.range()&&distance>0?pending.range()/distance:1;

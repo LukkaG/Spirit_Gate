@@ -25,7 +25,16 @@ public final class NetworkInventoryPanel extends JPanel {
     private GameplayProtocol.Sheet previous;
     private Runnable openEquipment=()->{};
     public void equipment(Runnable open){openEquipment=open;}
-    public NetworkInventoryPanel(LocalClient client){
+    public NetworkInventoryPanel(LocalClient client) {
+        this(LocalClientSession.of(client));
+    }
+
+    /** Usa a sess?o da montagem gr?fica. */
+    static NetworkInventoryPanel forSession(ClientSession client) {
+        return new NetworkInventoryPanel(client);
+    }
+
+    private NetworkInventoryPanel(ClientSession client) {
         super(new BorderLayout(6,8));setPreferredSize(new Dimension(520,350));
         search.setName("inventorySearch");
         if(preview)search.setBorder(BorderFactory.createCompoundBorder(

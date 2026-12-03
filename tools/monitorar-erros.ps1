@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Iniciar', 'Status', 'Parar')][string]$Acao = 'Iniciar',
-    [switch]$SomenteAvisar
+    [switch]$SomenteAvisar,
+    [switch]$AutorizarCodex
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -26,6 +27,7 @@ function Get-SpiritGateMonitor {
     return $null
 }
 
+if ($SomenteAvisar -and $AutorizarCodex) { throw 'Escolha aviso ou atendimento Codex.' }
 $running = Get-SpiritGateMonitor
 switch ($Acao) {
     'Status' {
@@ -48,12 +50,12 @@ switch ($Acao) {
         if (Test-Path -LiteralPath $stopFile -PathType Leaf) { Remove-Item -LiteralPath $stopFile }
         $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
         $arguments = @('-u', ('"' + $script + '"'), '--root', ('"' + $project + '"'))
-        if (-not $SomenteAvisar) { $arguments += '--codex' }
+        if ($AutorizarCodex) { $arguments += '--codex' }
         $process = Start-Process -FilePath $python.Source -ArgumentList $arguments -WorkingDirectory $project `
             -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput (Join-Path $monitorFolder "inicializacao-$stamp-saida.log") `
             -RedirectStandardError (Join-Path $monitorFolder "inicializacao-$stamp-erros.log")
-        $launch = [ordered]@{ pid = $process.Id; iniciado = [DateTimeOffset]::Now.ToString('o'); automatico = -not $SomenteAvisar }
+        $launch = [ordered]@{ pid = $process.Id; iniciado = [DateTimeOffset]::Now.ToString('o'); automatico = [bool]$AutorizarCodex }
         [IO.File]::WriteAllText($launchFile, ($launch | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
         Start-Sleep -Milliseconds 800
         $process.Refresh()

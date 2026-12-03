@@ -1,6 +1,6 @@
 # Mapa técnico de consulta
 
-Confirmado no checkout de 29/11/2026. Consultar somente o domínio atingido; contratos aprovados e código atual detalham o comportamento.
+Baseline em [estado](CURRENT-STATE.md). Consultar somente o domínio atingido; contratos aprovados e código atual detalham o comportamento.
 
 | Área | Arquivos e referências reais |
 |---|---|

@@ -19,6 +19,15 @@ public final class NetworkQuestPanel extends JPanel {
     private final JButton talk=new JButton("Conversar (F)"),accept=new JButton("Aceitar (E)"),complete=new JButton("Entregar (C)");
     public void shortcuts(java.util.Map<String,Integer> keys){talk.setText("Conversar ("+java.awt.event.KeyEvent.getKeyText(keys.get("F"))+")");accept.setText("Aceitar ("+java.awt.event.KeyEvent.getKeyText(keys.get("E"))+")");complete.setText("Entregar ("+java.awt.event.KeyEvent.getKeyText(keys.get("C"))+")");}
     public NetworkQuestPanel(LocalClient client) {
+        this(LocalClientSession.of(client));
+    }
+
+    /** Usa a sess?o da montagem gr?fica. */
+    static NetworkQuestPanel forSession(ClientSession client) {
+        return new NetworkQuestPanel(client);
+    }
+
+    private NetworkQuestPanel(ClientSession client) {
         super(new BorderLayout(8,10));
         list.setName("questList");list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);list.putClientProperty("spirit.customRenderer",Boolean.TRUE);list.getAccessibleContext().setAccessibleName("Missões recebidas do servidor");
         list.setCellRenderer(new DefaultListCellRenderer() {
